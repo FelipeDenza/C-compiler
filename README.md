@@ -1,5 +1,5 @@
 # SSL - 2025 - K2051
-## Grupo \## (*\*Completar con el \## de grupo\**)
+## Grupo \4# (*\*Completar con el \## de grupo\**)
 
 Repositorio designado para los trabajos prácticos *grupales* de la asignatura
 **Sintáxis y Semántica de los Lenguajes**,
@@ -7,12 +7,12 @@ perteneciente a la carrera de **Ingeniería en Sistemas de Información** dictad
 **Universidad Tecnológica Nacional - Facultad Regional Buenos Aires** (***UTN FRBA***).
 
 - ***Docente:*** Santiago Ferreiros Cabrera
-- ***Tutor asignado:*** *\*Completar cuando sea publicado en la planilla\**
+- ***Tutor asignado:*** Fernando Maqueda
 
 ### Integrantes
 | Legajo    | Apellido(s) | Nombre(s) | Usuario de GitHub                      | Correo electrónico institucional |
 | --------- | ----------- | --------- | -------------------------------------- | -------------------------------- |
-| ###.###-# | Apellido(s) | Nombre(s) | [@ejemplo](https://github.com/ejemplo) | ejemplo@frba.utn.edu.ar          |
+| 222.118-4 | Báez Duic   | Santiago  | https://github.com/SantiagoBaezDuic    | sbaezduic@frba.utn.edu.ar        |
 | ###.###-# | Apellido(s) | Nombre(s) | [@ejemplo](https://github.com/ejemplo) | ejemplo@frba.utn.edu.ar          |
 | ###.###-# | Apellido(s) | Nombre(s) | [@ejemplo](https://github.com/ejemplo) | ejemplo@frba.utn.edu.ar          |
 | ###.###-# | Apellido(s) | Nombre(s) | [@ejemplo](https://github.com/ejemplo) | ejemplo@frba.utn.edu.ar          |
