@@ -17,6 +17,6 @@ perteneciente a la carrera de **Ingeniería en Sistemas de Información** dictad
 | 222.538-4 | Müller | Tomas | https://github.com/tomasmuller1 | tmuller@frba.utn.edu.ar          |
 | 203.578-9 | Dran    | Julián Nahuel | https://github.com/JulianDran          | jdran@frba.utn.edu.ar            |
 | 213.647-8 | Denza | Felipe | https://github.com/FelipeDenza | fdenza@frba.utn.edu.ar          |
-| ###.###-# | Apellido(s) | Nombre(s) | [@ejemplo](https://github.com/ejemplo) | ejemplo@frba.utn.edu.ar          |
+| 167.914-4 | Garcia | Santiago Tomas | https://github.com/santitgarcia | sgarca@frba.utn.edu.ar          |
 | ###.###-# | Apellido(s) | Nombre(s) | [@ejemplo](https://github.com/ejemplo) | ejemplo@frba.utn.edu.ar          |
 | ###.###-# | Apellido(s) | Nombre(s) | [@ejemplo](https://github.com/ejemplo) | ejemplo@frba.utn.edu.ar          |
