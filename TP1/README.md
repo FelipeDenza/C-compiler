@@ -2,10 +2,10 @@
 ## Autómata Finito Determinístico para Constantes Enteras de C
 
 ### Diagrama de Estados
-*Imagen*
+![Diagrama de Estados](AFD.png)
 
 ### Tabla de Transiciones (TT)
-*Imagen*
+![Tabla de Transiciones](TT.png)
 
 ### Ficha técnica
 - **Estándar de C utilizado**:
