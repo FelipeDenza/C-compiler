@@ -131,8 +131,26 @@ int main(int argc, char *argv[]) {
         printf("%s: Error al intentar abrir el archivo\n", argv[1]);
         return -1;
     }
+
+    FILE* salida = stdout;
+
+    if (argc == 3)
+    {
+        salida = fopen(argv[2], "w");
+        if (!salida)
+        {
+            printf("Error al intentar abrir el archivo: %s\n", argv[2]);
+            fclose(entrada);
+            return -1;
+        }
+    }
     
-    scan_txt(entrada, stdout);
+    scan_txt(entrada, salida);
+
+    if (argc == 3)
+    {
+        fclose(salida);
+    }
     
     fclose(entrada);
     return 0;
