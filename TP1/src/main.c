@@ -46,7 +46,7 @@ e_Columna caracter_a_columna(int c) {
     } else if (c == '8' || c == '9')
     {
         return OCHO_NUEVE;
-    } else if ((c >= 'a' && c <= 'f') || c >= 'A' && c <= 'F')
+    } else if ((c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F'))
     {
         return A_F;
     } else if (c == 'x' || c == 'X')
@@ -92,21 +92,29 @@ void fin_de_cadena(e_Estado estado, FILE* output){
 
 void scan_txt(FILE *entrada, FILE *salida)
 {
-    int caracterActual = fgetc(entrada);
+    int caracterActual;
     e_Estado estadoActual = ESTADO_INICIAL;
-    while(caracterActual != EOF)
+    int procesoCaracter = 0;
+    while((caracterActual= fgetc(entrada)) != EOF)
     {
-        if(caracterActual != CENTINELA) {
+        if(caracterActual != CENTINELA && caracterActual != '\n' && caracterActual != '\r') {
             fputc(caracterActual, salida);
             estadoActual = tabla_transiciones [estadoActual] [caracter_a_columna(caracterActual)];
+            procesoCaracter = 1;
         }
         else {
-            fin_de_cadena(estadoActual, salida);
+            if (procesoCaracter == 1)
+            {
+                fin_de_cadena(estadoActual, salida);
+            }
             estadoActual = ESTADO_INICIAL;
+            procesoCaracter = 0;
         }
-        caracterActual = fgetc(entrada);
     }
-    fin_de_cadena(estadoActual, salida);
+    if (procesoCaracter == 1)
+    {
+        fin_de_cadena(estadoActual, salida);
+    }
 }
 
 int main(int argc, char *argv[]) {
