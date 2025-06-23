@@ -7,6 +7,9 @@
 %{
 
 #include <stdio.h>
+#include <stdlib.h>
+
+#define archivo_yyin "entrada.txt"
 
 %}
 
@@ -18,10 +21,15 @@
     /* Condiciones de arranque inclusivas */
 /* %s */
     /* Condiciones de arranque exclusivas */
-/* %x */
+%x tokenNoReconocido
 
     /* Declaraciones con cada nombre y su definición; se utilizan para simplificar las reglas */
-/* digito [0-9] */
+digito [0-9]
+digitoNoCero [1-9]
+digitoOctal [0-7]
+digitoHexa [0-9a-fA-F]
+noDigito [_a-zA-Z]
+equis [xX]
 
 /* Fin de la sección de definiciones */
 
@@ -31,10 +39,30 @@
     /* 2. NO pueden hacerse comentarios sin sangría, ya que estos no se copian literalmente al archivo de salida del analizador léxico (scanner) generado (*.lex.yy.c) */
 %%
 
-[1-9][0-9]* { printf("\nEncontre una constante entera decimal: %s\n", yytext); }
-0[0-7]* { printf("\nEncontre una constante entera octal: %s\n", yytext); }
-0[xX][0-9a-fA-F]+ { printf("\nEncontre una constante entera hexadecimal: %s\n", yytext); }
-[_a-zA-Z]([_a-zA-Z]|[0-9])* { printf("\nEncontre un identificador: %s\n", yytext); }
+{digitoNoCero}{digito}* { printf("\nEncontre una constante entera decimal: %s\n", yytext); } //Entero decimal
+0{digitoOctal}* { printf("\nEncontre una constante entera octal: %s\n", yytext); } //Entero octal
+0{equis}{digitoHexa}+ { printf("\nEncontre una constante entera hexadecimal: %s\n", yytext); } //Entero hexadecimal
+{noDigito}({noDigito}|{digito})* { printf("\nEncontre un identificador: %s\n", yytext); } //Identificador
+
+[^ \t\n] { fprintf(stderr, "%s:%d:%d: Error lexico: token no reconocido: %s", archivo_yyin, linea_actual, columna_actual, yytext); columna_actual += yyleng; BEGIN(tokenNoReconocido); }
+<tokenNoReconocido>{
+    <<EOF>> {
+        fprintf(stderr, "\n");
+        BEGIN(INITIAL);
+    }
+    " "|\t|\n {
+        yyless(0);
+        fprintf(stderr, "\n");
+        BEGIN(INITIAL);
+    }
+    [^ \t\n]+ {
+        columna_actual += yyleng;
+        fprintf(stderr, "%s\n", yytext);
+        BEGIN(INITIAL);
+    }
+}
+
+<<EOF>> { printf(yyout, "\nEncontre un EOF.\n"; yyterminate()); }
 
     /* Reglas por defecto de Flex: */
         /* <*>.|\n { ECHO; } */
@@ -50,7 +78,38 @@
     /* 2. Toda esta sección simplemente se copia íntegramente al archivo de salida del analizador léxico (scanner) generado (*.lex.yy.c) */
 
 int main(int argc, char *argv[]) {
+    if (argc < 2) //No se ingresaron suficientes parámetros
+    {
+        printf("Not enough arguments, expected: %s <ARCHIVO DE ENTRADA> [...]\n", argv[0]);
+        return EXIT_FAILURE;
+    }
+
+    yyin = fopen(argv[1], "r");
+    if (!yyin) //Error con el archivo de entrada
+    {
+        printf("%s: Error al intentar abrir el archivo\n", argv[1]);
+        return EXIT_FAILURE;
+    }
+
+    if (argc == 3)  //Si se especifica, se establece el archivo de salida
+    {
+        yyout = fopen(argv[2], "w");
+        if (!yyout)
+        {
+            printf("Error al intentar abrir el archivo: %s\n", argv[2]);
+            fclose(yyin);
+            return EXIT_FAILURE;
+        }
+    }
+
     yylex();
+
+    if (argc == 3) //Si se usó archivo de salida, cerrarlo.
+    {
+        fclose(yyout);
+    }
+    
+    fclose(yyin);
 
     return 0;
 }
