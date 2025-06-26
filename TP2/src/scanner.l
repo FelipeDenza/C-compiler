@@ -8,8 +8,15 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <funcionalidas.c>
 
 #define archivo_yyin "entrada.txt"
+
+
+NodoConstante *listaDecimales = NULL;
+NodoConstante *listaOctales = NULL;
+NodoConstante *listaHexadecimales = NULL;
+
 
 %}
 
@@ -39,10 +46,16 @@ equis [xX]
     /* 2. NO pueden hacerse comentarios sin sangría, ya que estos no se copian literalmente al archivo de salida del analizador léxico (scanner) generado (*.lex.yy.c) */
 %%
 
-{digitoNoCero}{digito}* { printf("\nEncontre una constante entera decimal: %s\n", yytext); } //Entero decimal
-0{digitoOctal}* { printf("\nEncontre una constante entera octal: %s\n", yytext); } //Entero octal
-0{equis}{digitoHexa}+ { printf("\nEncontre una constante entera hexadecimal: %s\n", yytext); } //Entero hexadecimal
-{noDigito}({noDigito}|{digito})* { printf("\nEncontre un identificador: %s\n", yytext); } //Identificador
+
+
+{digitoNoCero}{digito}* {
+    insertarInicio(&listaDecimales, yytext, strlen(yytext) +1);} //Entero decimal           /*+1 por el \0 al final de la cadena*/
+0{digitoOctal}* { 
+    insertarInicio(&listaOctales, yytext, strlen(yytext) +1); } //Entero octal
+0{equis}{digitoHexa}+ { 
+    insertarInicio(&listaHexadecimales, yytext, strlen(yytext) +1); } //Entero hexadecimal
+{noDigito}({noDigito}|{digito})* { 
+    printf("\nEncontre un identificador: %s\n", yytext); } //Identificador
 
 [^ \t\n] { fprintf(stderr, "%s:%d:%d: Error lexico: token no reconocido: %s", archivo_yyin, linea_actual, columna_actual, yytext); columna_actual += yyleng; BEGIN(tokenNoReconocido); }
 <tokenNoReconocido>{
@@ -103,6 +116,10 @@ int main(int argc, char *argv[]) {
     }
 
     yylex();
+
+    
+
+
 
     if (argc == 3) //Si se usó archivo de salida, cerrarlo.
     {
