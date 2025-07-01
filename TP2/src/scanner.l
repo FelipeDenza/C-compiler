@@ -9,7 +9,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <funcionalidades.h>
+#include "funcionalidades.h"
 
 #define archivo_yyin "entrada.txt"
 
@@ -22,6 +22,8 @@ int linea_actual = INICIO_CONTEO_LINEA, columna_actual = INICIO_CONTEO_COLUMNA;
 NodoConstante *listaDecimales = NULL;
 NodoConstante *listaOctales = NULL;
 NodoConstante *listaHexadecimales = NULL;
+NodoConstante *listaReales = NULL;
+NodoConstante *listaCaracteres = NULL;
 
 
 %}
@@ -52,19 +54,137 @@ equis [xX]
     /* 2. NO pueden hacerse comentarios sin sangría, ya que estos no se copian literalmente al archivo de salida del analizador léxico (scanner) generado (*.lex.yy.c) */
 %%
 
-
-
-{digitoNoCero}{digito}* {
-    insertarInicio(&listaDecimales, yytext, strlen(yytext) +1);} //Entero decimal           /*+1 por el \0 al final de la cadena*/
-0{digitoOctal}* { 
-    insertarInicio(&listaOctales, yytext, strlen(yytext) +1); } //Entero octal
-0{equis}{digitoHexa}+ { 
-    insertarInicio(&listaHexadecimales, yytext, strlen(yytext) +1); } //Entero hexadecimal
-{noDigito}({noDigito}|{digito})* { 
-    printf("\nEncontre un identificador: %s\n", yytext); } //Identificador
+\"([^\"\\\n]|\\.)*\"  { //Literal cadena
+    printf("\nEncontre un literal cadena: %s\n", yytext);
+    }
+(auto|register|static|extern|typedef) { //PR Almacenamiento
+    printf("\nEncontre una palabra reservada de almacenamiento: %s\n", yytext);
+    }
+(int|char|float|double|void|short|long|signed|unsigned) { //PR Especificador de Tipo
+    printf("\nEncontre una palabra reservada de especificacion tipo: %s\n", yytext);
+    }
+(const|volatile) { //PR Clasificación de Tipo
+    printf("\nEncontre una palabra reservada de clasificacion de tipo: %s\n", yytext);
+    }
+(struct|union) { //PR Struct/Union
+    printf("\nEncontre una palabra reservada de struct/union: %s\n", yytext);
+    }
+(enum) { //PR Enumeración
+    printf("\nEncontre una palabra reservada enum: %s\n", yytext);
+    }
+(case|default) { //PR Etiqueta
+    printf("\nEncontre una palabra reservada de etiqueta: %s\n", yytext);
+    }
+(if|else|switch) { //PR Selección
+    printf("\nEncontre una palabra reservada de selección: %s\n", yytext);
+    }
+(for|while|do) { //PR Iteración
+    printf("\nEncontre una palabra reservada de iteracion: %s\n", yytext);
+    }
+(return|break|continue|goto) { //PR Salto
+    printf("\nEncontre una palabra reservada de salto: %s\n", yytext);
+    }
+(sizeof) { //PR Unario
+    printf("\nEncontre una palabra reservada unaria: %s\n", yytext);
+    }
+{noDigito}({noDigito}|{digito})* { //Identificador
+    printf("\nEncontre un identificador: %s\n", yytext);
+    }
+{digitoNoCero}{digito}* { //Entero decimal           /*+1 por el \0 al final de la cadena*/
+    printf("\nEncontre un Entero decimal: %s\n", yytext);
+    insertarInicio(&listaDecimales, yytext, strlen(yytext) +1);
+    } 
+0{equis}{digitoHexa}+ { //Entero hexadecimal
+    printf("\nEncontre un Entero hexadecimal: %s\n", yytext);
+    insertarInicio(&listaHexadecimales, yytext, strlen(yytext) +1);
+    }
+0{digitoOctal}* { //Entero octal
+    printf("\nEncontre un Entero octal: %s\n", yytext);
+    insertarInicio(&listaOctales, yytext, strlen(yytext) +1);
+    } 
+{digito}+\.{digito}+ { //Constantes reales
+    printf("\nEncontre una Constante real: %s\n", yytext);
+    insertarInicio(&listaReales, yytext, strlen(yytext) +1);
+    }
+'(\\.|[^\\'])' { //Constantes caracter
+    printf("\nEncontre un caracter: %s\n", yytext);
+    insertarInicio(&listaCaracteres, yytext, strlen(yytext) +1);
+    }
+"(" { //Operadores/Puntuadores
+    printf("\nEncontre un operador/puntuador: %s\n", yytext);
+    }
+")" {
+    printf("\nEncontre un operador/puntuador: %s\n", yytext);
+    }
+"{" {
+    printf("\nEncontre un operador/puntuador: %s\n", yytext);
+    }
+"}" {
+    printf("\nEncontre un operador/puntuador: %s\n", yytext);
+    }
+"[" {
+    printf("\nEncontre un operador/puntuador: %s\n", yytext);
+    }
+"]" {
+    printf("\nEncontre un operador/puntuador: %s\n", yytext);
+    }
+";" {
+    printf("\nEncontre un operador/puntuador: %s\n", yytext);
+    }
+"," {
+    printf("\nEncontre un operador/puntuador: %s\n", yytext);
+    }
+":" {
+    printf("\nEncontre un operador/puntuador: %s\n", yytext);
+    }
+"." {
+    printf("\nEncontre un operador/puntuador: %s\n", yytext);
+    }
+"=" {
+    printf("\nEncontre un operador/puntuador: %s\n", yytext);
+    }
+"+" {
+    printf("\nEncontre un operador/puntuador: %s\n", yytext);
+    }
+"-" {
+    printf("\nEncontre un operador/puntuador: %s\n", yytext);
+    }
+"*" {
+    printf("\nEncontre un operador/puntuador: %s\n", yytext);
+    }
+"/" {
+    printf("\nEncontre un operador/puntuador: %s\n", yytext);
+    }
+"%" {
+    printf("\nEncontre un operador/puntuador: %s\n", yytext);
+    }
+"&" {
+    printf("\nEncontre un operador/puntuador: %s\n", yytext);
+    }
+"|" {
+    printf("\nEncontre un operador/puntuador: %s\n", yytext);
+    }
+"^" {
+    printf("\nEncontre un operador/puntuador: %s\n", yytext);
+    }
+"~" {
+    printf("\nEncontre un operador/puntuador: %s\n", yytext);
+    }
+"!" {
+    printf("\nEncontre un operador/puntuador: %s\n", yytext);
+    }
+"<" {
+    printf("\nEncontre un operador/puntuador: %s\n", yytext);
+    }
+">" {
+    printf("\nEncontre un operador/puntuador: %s\n", yytext);
+    }
+"?" {
+    printf("\nEncontre un operador/puntuador: %s\n", yytext);
+    }
 
 [^ \t\n] { fprintf(stderr, "%s:%d:%d: Error lexico: token no reconocido: %s", archivo_yyin, linea_actual, columna_actual, yytext); columna_actual += yyleng; BEGIN(tokenNoReconocido); }
-<tokenNoReconocido>{
+<tokenNoReconocido>{ //NoReconocido
     <<EOF>> {
         fprintf(stderr, "\n");
         BEGIN(INITIAL);
