@@ -66,7 +66,7 @@ else
  $$(patsubst %.y,'$$(OBJDIR)%$(if $(GENERATE_ASSEMBLING_OUTPUT),.tab.o,$(if $(GENERATE_COMPILING_OUTPUT),.tab.s,$(if $(GENERATE_PREPROCESSING_OUTPUT),.tab.i,.tab.c)))',\
  $$(patsubst %.c,'$(if $(GENERATE_ASSEMBLING_OUTPUT)$(GENERATE_COMPILING_OUTPUT)$(GENERATE_PREPROCESSING_OUTPUT),$$(OBJDIR))%$(if $(GENERATE_ASSEMBLING_OUTPUT),.o,$(if $(GENERATE_COMPILING_OUTPUT),.s,$(if $(GENERATE_PREPROCESSING_OUTPUT),.i,.c)))',\
  $$($(2)_LDADD)))) $(MKFWK_BACKSLASH)
- $$(LDLIBS) $$(if $$(filter %.y,$$($(2)_SOURCES)),-ly) $$(if $$(filter %.l,$$($(2)_SOURCES)),-lfl)
+ $$(LDLIBS) $$(if $$(filter %.y,$$($(2)_SOURCES)),-ly) $$(if $$(filter %.l,$$($(2)_SOURCES)),)
 	$(if $(VERBOSE),@$$(PRINTF) '<<< $$(MKFWK_PRINTF_FORMAT_MSG_DONE) >>>\n')
 	$(if $(VERBOSE),$$(if $$(filter %.y,$$($(2)_SOURCES)),$(if $(DEBUG_YACC),$$(MKFWK_RECIPE_PRINT_YACC_DEBUG_NOTE))))
 endif
@@ -95,7 +95,7 @@ else
  $$(patsubst %.y,'$$(OBJDIR)%$(if $(GENERATE_ASSEMBLING_OUTPUT),.tab.o,$(if $(GENERATE_COMPILING_OUTPUT),.tab.s,$(if $(GENERATE_PREPROCESSING_OUTPUT),.tab.i,.tab.c)))',\
  $$(patsubst %.c,'$(if $(GENERATE_ASSEMBLING_OUTPUT)$(GENERATE_COMPILING_OUTPUT)$(GENERATE_PREPROCESSING_OUTPUT),$$(OBJDIR))%$(if $(GENERATE_ASSEMBLING_OUTPUT),.o,$(if $(GENERATE_COMPILING_OUTPUT),.s,$(if $(GENERATE_PREPROCESSING_OUTPUT),.i,.c)))',\
  $$($(2)_LDADD)))) $(MKFWK_BACKSLASH)
- $$(LDLIBS) $$(if $$(filter %.y,$$($(2)_SOURCES)),-ly) $$(if $$(filter %.l,$$($(2)_SOURCES)),-lfl)
+ $$(LDLIBS) $$(if $$(filter %.y,$$($(2)_SOURCES)),-ly) $$(if $$(filter %.l,$$($(2)_SOURCES)),)
 	$(if $(VERBOSE),@$$(PRINTF) '<<< $$(MKFWK_PRINTF_FORMAT_MSG_DONE) >>>\n')
 	$(if $(VERBOSE),$$(if $$(filter %.y,$$($(2)_SOURCES)),$(if $(DEBUG_YACC),$$(MKFWK_RECIPE_PRINT_YACC_DEBUG_NOTE))))
 endif
