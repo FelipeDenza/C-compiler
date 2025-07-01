@@ -6,9 +6,10 @@
 
 %{
 
+#include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <funcionalidades.c>
+#include <funcionalidades.h>
 
 #define archivo_yyin "entrada.txt"
 
@@ -121,10 +122,6 @@ int main(int argc, char *argv[]) {
     }
 
     yylex();
-
-    
-
-
 
     if (argc == 3) //Si se usó archivo de salida, cerrarlo.
     {
