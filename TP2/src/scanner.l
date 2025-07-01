@@ -8,9 +8,14 @@
 
 #include <stdio.h>
 #include <stdlib.h>
-#include <funcionalidas.c>
+#include <funcionalidades.c>
 
 #define archivo_yyin "entrada.txt"
+
+#define INICIO_CONTEO_LINEA 1
+#define INICIO_CONTEO_COLUMNA 1
+
+int linea_actual = INICIO_CONTEO_LINEA, columna_actual = INICIO_CONTEO_COLUMNA;
 
 
 NodoConstante *listaDecimales = NULL;
@@ -75,7 +80,7 @@ equis [xX]
     }
 }
 
-<<EOF>> { printf(yyout, "\nEncontre un EOF.\n"; yyterminate()); }
+<<EOF>> { printf("%s:%d:%d: EOF alcanzado \n", archivo_yyin, linea_actual, columna_actual); yyterminate(); }
 
     /* Reglas por defecto de Flex: */
         /* <*>.|\n { ECHO; } */
