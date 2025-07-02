@@ -4,14 +4,20 @@
 #include <stddef.h>
 #include "estructuras.h"
 
-NodoConstante *crearNodo(void *nuevo_elemento, size_t tamElemento);
+NodoGenerico *crearNodo(void *nuevo_elemento, size_t tamElemento);
 
-void insertarInicio(NodoConstante **lista, void *elemento, size_t tamElemento);
+void insertarInicio(NodoGenerico **lista, void *elemento, size_t tamElemento);
 
-void imprimirEnteros(NodoConstante *lista, int base);
+void insertarOrdenado(NodoGenerico **lista, void *nuevo_elemento, size_t tamElemento, int (*cmp)(const void *, const void *));
 
-void imprimirReales(NodoConstante *lista);
+void imprimirEnteros(NodoGenerico *lista, int base);
 
-void imprimirConstCaracter(NodoConstante *lista);
+int compararChar(const void* a, const void* b);
+
+void imprimirReales(NodoGenerico *lista);
+
+void imprimirConstCaracter(NodoGenerico *lista);
+
+void imprimirLiteralCadena(NodoGenerico *lista) ;
 
 #endif

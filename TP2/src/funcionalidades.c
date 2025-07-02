@@ -1,10 +1,11 @@
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
 #include "estructuras.h"
 #include "stddef.h"
 
-NodoConstante *crearNodo(void *nuevo_elemento, size_t tamElemento){ // recibe el elemento generico y el tamanio en bytes del tipo de ese elemento
-    NodoConstante *nuevo_nodo = malloc(sizeof(NodoConstante));      // ejemplo de como debe llegar: int numero= 4,  (&numero , sizeof(int))
+NodoGenerico *crearNodo(void *nuevo_elemento, size_t tamElemento){ // recibe el elemento generico y el tamanio en bytes del tipo de ese elemento
+    NodoGenerico *nuevo_nodo = malloc(sizeof(NodoGenerico));      // ejemplo de como debe llegar: int numero= 4,  (&numero , sizeof(int))
     if (!nuevo_nodo) return NULL;
 
     nuevo_nodo->elemento = malloc(tamElemento);
@@ -19,8 +20,8 @@ NodoConstante *crearNodo(void *nuevo_elemento, size_t tamElemento){ // recibe el
     return nuevo_nodo;
 }
 
-void insertarInicio(NodoConstante **lista, void *elemento, size_t tamElemento) {
-    NodoConstante *nuevo_nodo;
+void insertarInicio(NodoGenerico **lista, void *elemento, size_t tamElemento) {
+    NodoGenerico *nuevo_nodo;
 
     nuevo_nodo = crearNodo(elemento, tamElemento);
     nuevo_nodo->sgte = *lista;
@@ -28,8 +29,36 @@ void insertarInicio(NodoConstante **lista, void *elemento, size_t tamElemento) {
 
 }
 
-void imprimirEnteros(NodoConstante *lista, int base){
-    NodoConstante *actual;
+void insertarOrdenado(NodoGenerico **lista, void *nuevo_elemento, size_t tamElemento, int (*cmp)(const void *, const void *)) { //lo importante esta en int (*cmp)(const void *, const void *) , es un puntero a una función
+    NodoGenerico *nuevo_nodo = crearNodo(nuevo_elemento, tamElemento);                                                          // esta función va a decir que comparo; int, char, etc.  
+    if (!nuevo_nodo) return;
+
+    NodoGenerico *aux1 = *lista;
+    NodoGenerico *aux2 = NULL;
+
+    while (aux1 != NULL && cmp(aux1->elemento, nuevo_elemento)<= 0) {
+        aux2 = aux1;
+        aux1 = aux1->sgte;
+    }
+
+    if (aux2 == NULL) {
+        // insertar al principio
+        nuevo_nodo->sgte = *lista;
+        *lista = nuevo_nodo;
+    } else {
+        // insertar en el medio o al final
+        aux2->sgte = nuevo_nodo;
+        nuevo_nodo->sgte = aux1;
+    }
+}
+
+int compararChar(const void* a, const void* b) {
+    return strcmp(a,b);
+}
+
+
+void imprimirEnteros(NodoGenerico *lista, int base){
+    NodoGenerico *actual;
     int sumaTotal= 0;
 
     for(actual = lista; actual != NULL; actual = actual->sgte) {
@@ -45,8 +74,8 @@ void imprimirEnteros(NodoConstante *lista, int base){
     printf("\n");
 }
 
-void imprimirReales(NodoConstante *lista) {
-    NodoConstante *actual;
+void imprimirReales(NodoGenerico *lista) {
+    NodoGenerico *actual;
 
     for(actual = lista; actual != NULL; actual = actual->sgte) {
         double valor = *(double*) actual->elemento;
@@ -59,6 +88,20 @@ void imprimirReales(NodoConstante *lista) {
     printf("\n");
 }
 
-void imprimirConstCaracter(NodoConstante *lista){
+void imprimirConstCaracter(NodoGenerico *lista) {
     //implementar
 }
+
+void imprimirLiteralCadena(NodoGenerico *lista) {
+    NodoGenerico *actual;
+
+    for(actual = lista; actual != NULL; actual = actual->sgte) {
+        int longitud = strlen((const char*)actual->elemento);
+        printf("\"%s\": longitud %d", (char *)actual->elemento,longitud);
+    }
+
+    printf("\n");
+}
+
+
+

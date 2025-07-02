@@ -19,11 +19,13 @@
 int linea_actual = INICIO_CONTEO_LINEA, columna_actual = INICIO_CONTEO_COLUMNA;
 
 
-NodoConstante *listaDecimales = NULL;
-NodoConstante *listaOctales = NULL;
-NodoConstante *listaHexadecimales = NULL;
-NodoConstante *listaReales = NULL;
-NodoConstante *listaCaracteres = NULL;
+NodoGenerico *listaDecimales = NULL;
+NodoGenerico *listaOctales = NULL;
+NodoGenerico *listaHexadecimales = NULL;
+NodoGenerico *listaReales = NULL;
+NodoGenerico *listaCaracteres = NULL;
+
+NodoGenerico *listaLiteralCadena = NULL;
 
 
 %}
@@ -56,6 +58,7 @@ equis [xX]
 
 \"([^\"\\\n]|\\.)*\"  { //Literal cadena
     printf("\nEncontre un literal cadena: %s\n", yytext);
+    insertarOrdenado(listaLiteralCadena, yytext, sizeof(yytext) +1, compararChar);
     }
 (auto|register|static|extern|typedef) { //PR Almacenamiento
     printf("\nEncontre una palabra reservada de almacenamiento: %s\n", yytext);
@@ -242,6 +245,51 @@ int main(int argc, char *argv[]) {
     }
 
     yylex();
+
+    printf("* Listado de identificadores encontrados:");
+    
+    printf("* Listado de literales cadena encontrados:");
+    imprimirLiteralCadena(listaLiteralCadena);
+
+    printf("* Listado de palabras reservadas (clase de almacenamiento):");
+    
+    printf("* Listado de palabras reservadas (especificadores de tipo):");
+    
+    printf("* Listado de palabras reservadas (calificadores de tipo):");
+    
+    printf("* Listado de palabras reservadas (struct o union):");
+
+    printf("* Listado de palabras reservadas (enumeracion):");
+    
+    printf("* Listado de palabras reservadas (etiqueta):");
+    
+    printf("* Listado de palabras reservadas (seleccion):");
+    
+    printf("* Listado de palabras reservadas (iteracion):");
+    
+    printf("* Listado de palabras reservadas (salto):");
+    
+    printf("* Listado de palabras reservadas (unario):");
+
+    printf("* Listado de constantes enteras decimales:");
+    imprimirEnteros(listaDecimales, 10);
+    
+    printf("* Listado de constantes enteras hexadecimales:");
+    imprimirEnteros(listaDecimales, 16);
+
+    printf("* Listado de constantes enteras octales:");
+    imprimirEnteros(listaDecimales, 8);
+
+    printf("* Listado de constantes reales:");
+    imprimirReales(listaReales);
+    
+    printf("* Listado de constantes caracter enumerados:");
+    
+    printf("* Listado de operadores/caracteres de puntuación:");
+    
+    printf("* Listado de cadenas no reconocidas:");
+
+
 
     if (argc == 3) //Si se usó archivo de salida, cerrarlo.
     {

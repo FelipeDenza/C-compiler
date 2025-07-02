@@ -1,4 +1,4 @@
-typedef struct Constante {
-    void *elemento; // generico para cualquier constante , y no crear un nodo para cada tipos
-    struct Constante *sgte;
-}NodoConstante;
+typedef struct Generico {
+    void *elemento; // generico para cualquier tipo, y no crear un nodo para cada 
+    struct Generico *sgte;
+}NodoGenerico;
