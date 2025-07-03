@@ -26,7 +26,20 @@ void insertarInicio(NodoGenerico **lista, void *elemento, size_t tamElemento) {
     nuevo_nodo = crearNodo(elemento, tamElemento);
     nuevo_nodo->sgte = *lista;
     *lista = nuevo_nodo;
+}
 
+void insertarFinal(NodoGenerico **lista, void *elemento, size_t tamElemento) {
+    NodoGenerico *nuevo_nodo = crearNodo(elemento, tamElemento);
+
+    if (*lista == NULL) {
+        *lista = nuevo_nodo;
+    } else {
+        NodoGenerico *actual = *lista;
+        while (actual->sgte != NULL) {
+            actual = actual->sgte;
+        }
+        actual->sgte = nuevo_nodo;
+    }
 }
 
 void insertarOrdenado(NodoGenerico **lista, void *nuevo_elemento, size_t tamElemento, int (*cmp)(const void *, const void *)) { //lo importante esta en int (*cmp)(const void *, const void *) , es un puntero a una función
@@ -56,6 +69,42 @@ int compararChar(const void* a, const void* b) {
     return strcmp(a,b);
 }
 
+int compararCadena(const void* a, const void* b) {
+    return strcmp(b,a);
+}
+
+void imprimirIdentificadores(NodoGenerico *lista) {
+    NodoGenerico *actual = lista;
+    while (actual != NULL) {
+        int contador = 1;
+        NodoGenerico *siguiente = actual->sgte;
+        while (siguiente != NULL && strcmp((char*)actual->elemento, (char*)siguiente->elemento) == 0) {
+            contador++;
+            siguiente = siguiente->sgte;
+        }
+        printf("%s: aparece %d %s\n", (char*)actual->elemento, contador, contador == 1 ? "vez" : "veces");
+        actual = siguiente;
+    }
+    printf("\n");
+}
+
+void imprimirPRAlmacenamiento(NodoGenerico *lista) {
+    NodoGenerico *actual = lista;
+    while (actual) {
+        DatoCargado *dato = (DatoCargado*)actual->elemento;
+        printf("%s: linea %d, columna %d\n", dato->palabra, dato->linea, dato->columna);
+        actual = actual->sgte;
+    }
+}
+
+void imprimirPREspecificadorTipo(NodoGenerico *lista) {
+    NodoGenerico *actual = lista;
+    while (actual) {
+        DatoCargado *dato = (DatoCargado*)actual->elemento;
+        printf("%s: linea %d, columna %d\n", dato->palabra, dato->linea, dato->columna);
+        actual = actual->sgte;
+    }
+}
 
 void imprimirEnteros(NodoGenerico *lista, int base){
     NodoGenerico *actual;
@@ -96,23 +145,34 @@ void imprimirLiteralCadena(NodoGenerico *lista) {
     NodoGenerico *actual;
 
     for(actual = lista; actual != NULL; actual = actual->sgte) {
-        int longitud = strlen((const char*)actual->elemento);
-        printf("\"%s\": longitud %d", (char *)actual->elemento,longitud);
+        int longitud = strlen((const char*)actual->elemento) -2; //-2 para restar la longitud de las comillas
+        printf("%s: longitud %d \n", (char *)actual->elemento,longitud);
     }
 
     printf("\n");
 }
 
-void imprimirOperadorPuntuacion(NodoGenerico *lista, const char* caracter) {
-    NodoGenerico *actual = NULL;
-    int contador = 0;
-
-    for(actual = lista; actual != NULL; actual = actual->sgte) { 
-        if(compararChar(actual->elemento, caracter) == 0) {
+void imprimirOperadorPuntuacion(NodoGenerico *lista) {
+    NodoGenerico *actual = lista;
+    while (actual != NULL) {
+        int contador = 1;
+        NodoGenerico *siguiente = actual->sgte;
+        while (siguiente != NULL && strcmp((char*)actual->elemento, (char*)siguiente->elemento) == 0) {
             contador++;
+            siguiente = siguiente->sgte;
         }
+        printf("%s: aparece %d %s\n", (char*)actual->elemento, contador, contador == 1 ? "vez" : "veces");
+        actual = siguiente;
     }
-    printf("%s: aparece %d veces",caracter,contador);
+    printf("\n");
+}
+
+void imprimirNoReconocidas(NodoGenerico *lista) {
+    NodoGenerico *actual = NULL;
+
+    for(actual = lista; actual != NULL; actual = actual->sgte) {
+        printf("%s\n", (char *)actual->elemento);
+    }
 }
 
 

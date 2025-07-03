@@ -2,3 +2,9 @@ typedef struct Generico {
     void *elemento; // generico para cualquier tipo, y no crear un nodo para cada 
     struct Generico *sgte;
 }NodoGenerico;
+
+typedef struct DatoCargado {
+    char palabra[32];
+    int linea;
+    int columna;
+} DatoCargado;
