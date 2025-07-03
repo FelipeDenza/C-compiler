@@ -18,6 +18,9 @@
 
 int linea_actual = INICIO_CONTEO_LINEA, columna_actual = INICIO_CONTEO_COLUMNA;
 
+const char* operadores[] = { "(", ")", "{", "*", "=", ";", "+", "}" }; 
+const int operadoresTam = 8;
+
 
 NodoGenerico *listaDecimales = NULL;
 NodoGenerico *listaOctales = NULL;
@@ -26,6 +29,8 @@ NodoGenerico *listaReales = NULL;
 NodoGenerico *listaCaracteres = NULL;
 
 NodoGenerico *listaLiteralCadena = NULL;
+
+NodoGenerico *ListaOperadorPuntuacion = NULL;
 
 
 %}
@@ -286,6 +291,10 @@ int main(int argc, char *argv[]) {
     printf("* Listado de constantes caracter enumerados:");
     
     printf("* Listado de operadores/caracteres de puntuación:");
+     for (int i = 0; i < operadoresTam; i++) {
+        imprimirOperadorPuntuacion(lista, operadores[i]);
+        printf("\n");
+    }
     
     printf("* Listado de cadenas no reconocidas:");
 

@@ -103,5 +103,17 @@ void imprimirLiteralCadena(NodoGenerico *lista) {
     printf("\n");
 }
 
+void imprimirOperadorPuntuacion(NodoGenerico *lista, const char* caracter) {
+    NodoGenerico *actual = NULL;
+    int contador = 0;
+
+    for(actual = lista; actual != NULL; actual = actual->sgte) { 
+        if(compararChar(actual->elemento, caracter) == 0) {
+            contador++;
+        }
+    }
+    printf("%s: aparece %d veces",caracter,contador);
+}
+
 
 

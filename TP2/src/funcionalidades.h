@@ -20,4 +20,6 @@ void imprimirConstCaracter(NodoGenerico *lista);
 
 void imprimirLiteralCadena(NodoGenerico *lista) ;
 
+void imprimirOperadorPuntuacion(NodoGenerico *lista, const char* caracter);
+
 #endif
