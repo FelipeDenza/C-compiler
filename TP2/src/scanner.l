@@ -292,7 +292,7 @@ int main(int argc, char *argv[]) {
     
     printf("* Listado de operadores/caracteres de puntuación:");
      for (int i = 0; i < operadoresTam; i++) {
-        imprimirOperadorPuntuacion(lista, operadores[i]);
+        imprimirOperadorPuntuacion(ListaOperadorPuntuacion, operadores[i]);
         printf("\n");
     }
     
