@@ -98,7 +98,7 @@ void imprimirEnteros(NodoGenerico *lista, int base, FILE *output){
         for(actual = lista; actual != NULL; actual = actual->sgte) {
             
             int valorEnInt = (int)strtol((const char*)actual->elemento, NULL, base);
-            fprintf(output, "%d: valor entero decimal %d\n", valorEnInt,valorEnInt);
+            fprintf(output, "%d: valor %d\n", valorEnInt,valorEnInt);
             sumaTotal += valorEnInt;
         }
         if (sumaTotal > 0)
@@ -110,12 +110,12 @@ void imprimirEnteros(NodoGenerico *lista, int base, FILE *output){
     } else if(base == 16) {
         for(actual = lista; actual != NULL; actual = actual->sgte) {
             int valorEnInt = (int)strtol((const char*)actual->elemento, NULL, base);
-            fprintf(output, "%s: valor entero decimal %d\n", actual->elemento, valorEnInt);
+            fprintf(output, "%s: valor entero decimal %d\n", ( char * )actual->elemento, valorEnInt);
         }
     } else {
         for(actual = lista; actual != NULL; actual = actual->sgte) {
             int valorEnInt = (int)strtol((const char*)actual->elemento, NULL, base);
-            fprintf(output, "%s: valor entero decimal %d\n", actual->elemento, valorEnInt);
+            fprintf(output, "%s: valor entero decimal %d\n", ( char * )actual->elemento, valorEnInt);
         }
     }
 
@@ -229,7 +229,7 @@ void imprimirResultados(FILE *output) {
     imprimirReales(listaReales, output);
     fprintf(output, "* Listado de constantes caracter enumerados:\n");
     imprimirCaracteres(listaCaracteres, output);
-    fprintf(output, "* Listado de operadores/caracteres de puntuacion:\n");
+    fprintf(output, "* Listado de operadores/caracteres de puntuación:\n");
     imprimirOperadorPuntuacion(listaOperadorPuntuacion, output);
     fprintf(output, "* Listado de cadenas no reconocidas:\n");
     imprimirPR(listaNoReconocidas, output);

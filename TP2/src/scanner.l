@@ -23,6 +23,7 @@
 int linea_actual = INICIO_CONTEO_LINEA, columna_actual = INICIO_CONTEO_COLUMNA;
 
 char primerNoReconocido[8];
+int columna_token_no_reconocido = 0;
 
 %}
 
@@ -72,7 +73,7 @@ literalCadena \"([^\"\\\n]|\\.)*\"
      * Además se acumulan para calcular el total de la suma de todos los decimales.
     */
 {digitoNoCero}{digito}* {           
-    insertarOrdenado(&listaDecimales, yytext, strlen(yytext) +1, compararInt);/*+1 por el \0 al final de la cadena*/
+    insertarFinal(&listaDecimales, yytext, strlen(yytext) +1);/*+1 por el \0 al final de la cadena*/
     columna_actual += yyleng;
     } 
 
@@ -123,52 +124,52 @@ literalCadena \"([^\"\\\n]|\\.)*\"
 
     /* === PALABRAS RESERVADAS: Especificadores de clase de almacenamiento === */
 {pRAlmacenamiento} { 
-    insertarPR(&listaPRAlmacenamiento, yytext, linea_actual, columna_actual, yyleng);
+    insertarPR(&listaPRAlmacenamiento, yytext, linea_actual, &columna_actual, yyleng);
     }
 
     /* === PALABRAS RESERVADAS: Especificadores de tipo === */
 {pREspecificacionTipo} { 
-    insertarPR(&listaPREspecificadorTipo, yytext, linea_actual, columna_actual, yyleng);
+    insertarPR(&listaPREspecificadorTipo, yytext, linea_actual, &columna_actual, yyleng);
 }
 
     /* === PALABRAS RESERVADAS: Calificadores de tipo === */
 {pRClasificacionTipo} { 
-    insertarPR(&listaPRClasificacionTipo, yytext, linea_actual, columna_actual, yyleng);
+    insertarPR(&listaPRClasificacionTipo, yytext, linea_actual, &columna_actual, yyleng);
     }
 
     /* === PALABRAS RESERVADAS: Struct o Union === */
 {pRStructUnion} { 
-    insertarPR(&listaPRStructUnion, yytext, linea_actual, columna_actual, yyleng);
+    insertarPR(&listaPRStructUnion, yytext, linea_actual, &columna_actual, yyleng);
     }
 
     /* === PALABRAS RESERVADAS: Enumeración === */
 {pREnumeracion} { 
-    insertarPR(&listaPREnumeracion, yytext, linea_actual, columna_actual, yyleng);
+    insertarPR(&listaPREnumeracion, yytext, linea_actual, &columna_actual, yyleng);
     }
 
     /* === PALABRAS RESERVADAS: Etiqueta === */
 {pREtiqueta} { 
-    insertarPR(&listaPREtiqueta, yytext, linea_actual, columna_actual, yyleng);
+    insertarPR(&listaPREtiqueta, yytext, linea_actual, &columna_actual, yyleng);
     }
 
     /* === PALABRAS RESERVADAS: Selección === */
 {pRSeleccion} { 
-    insertarPR(&listaPRSeleccion, yytext, linea_actual, columna_actual, yyleng);
+    insertarPR(&listaPRSeleccion, yytext, linea_actual, &columna_actual, yyleng);
     }
 
     /* === PALABRAS RESERVADAS: Iteración === */
 {pRIteracion} { 
-    insertarPR(&listaPRIteracion, yytext, linea_actual, columna_actual, yyleng);
+    insertarPR(&listaPRIteracion, yytext, linea_actual, &columna_actual, yyleng);
     }
 
     /* === PALABRAS RESERVADAS: Salto === */
 {pRSalto} {
-    insertarPR(&listaPRSalto, yytext, linea_actual, columna_actual, yyleng);
+    insertarPR(&listaPRSalto, yytext, linea_actual, &columna_actual, yyleng);
     }
 
     /* === PALABRAS RESERVADAS: Unario === */
 {pRUnario} {
-    insertarPR(&listaPRUnario, yytext, linea_actual, columna_actual, yyleng);
+    insertarPR(&listaPRUnario, yytext, linea_actual, &columna_actual, yyleng);
     }
 
     /* === IDENTIFICADORES === */
@@ -201,6 +202,7 @@ literalCadena \"([^\"\\\n]|\\.)*\"
     */
 [^ \t\n] {
     snprintf(primerNoReconocido, sizeof(primerNoReconocido), "%s", yytext);
+    columna_token_no_reconocido = columna_actual;
     columna_actual += yyleng;
     BEGIN(tokenNoReconocido);
 }
@@ -219,7 +221,7 @@ literalCadena \"([^\"\\\n]|\\.)*\"
         char buffer[256]; //Buffer para unir el primer caracter con el resto del token no reconocido
         snprintf(buffer, sizeof(buffer), "%s%s", primerNoReconocido, yytext);
         DatoCargado dato;
-        cargarDato(&dato, buffer, linea_actual, columna_actual);
+        cargarDato(&dato, buffer, linea_actual, columna_token_no_reconocido);
         insertarFinal(&listaNoReconocidas, &dato, sizeof(dato));
         columna_actual += yyleng;
         BEGIN(INITIAL);
