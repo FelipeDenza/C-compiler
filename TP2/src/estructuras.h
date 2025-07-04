@@ -8,3 +8,8 @@ typedef struct DatoCargado {
     int linea;
     int columna;
 } DatoCargado;
+
+typedef struct DatoOperador {
+    char operador[4];
+    int cantidad;
+} DatoOperador;

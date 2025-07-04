@@ -18,8 +18,7 @@
 
 int linea_actual = INICIO_CONTEO_LINEA, columna_actual = INICIO_CONTEO_COLUMNA;
 
-const char* operadores[] = { "(", ")", "{", "*", "=", ";", "+", "}" }; 
-const int operadoresTam = 8;
+char primerNoReconocido[8];
 
 NodoGenerico *listaIdentificadores = NULL;
 NodoGenerico *listaLiteralCadena = NULL;
@@ -70,51 +69,68 @@ equis [xX]
 %%
 
 \"([^\"\\\n]|\\.)*\"  { //Literal cadena
-    // printf("\nEncontre un literal cadena: %s\n", yytext);
-    insertarOrdenado(&listaLiteralCadena, yytext, strlen(yytext) +1, compararCadena);
+    insertarOrdenado(&listaLiteralCadena, yytext, strlen(yytext) + 1, compararCadenaLongitud);
     columna_actual += yyleng;
-    }
-(auto|register|static|extern|typedef) {
+}
+(auto|register|static|extern|typedef) {  //PR Almacenamiento
     DatoCargado dato;
-    strncpy(dato.palabra, yytext, sizeof(dato.palabra)-1);
-    dato.palabra[sizeof(dato.palabra)-1] = '\0';
-    dato.linea = linea_actual;
-    dato.columna = columna_actual;
+    cargarDato(&dato, yytext, linea_actual, columna_actual);
     insertarFinal(&listaPRAlmacenamiento, &dato, sizeof(dato));
     columna_actual += yyleng;
 }
-(int|char|float|double|void|short|long|signed|unsigned) {
+(int|char|float|double|void|short|long|signed|unsigned) { //PR Especificador de Tipo
     DatoCargado dato;
-    strncpy(dato.palabra, yytext, sizeof(dato.palabra)-1);
-    dato.palabra[sizeof(dato.palabra)-1] = '\0';
-    dato.linea = linea_actual;
-    dato.columna = columna_actual;
+    cargarDato(&dato, yytext, linea_actual, columna_actual);
     insertarFinal(&listaPREspecificadorTipo, &dato, sizeof(dato));
     columna_actual += yyleng;
 }
 (const|volatile) { //PR Clasificación de Tipo
-    // printf("\nEncontre una palabra reservada de clasificacion de tipo: %s\n", yytext);
+    DatoCargado dato;
+    cargarDato(&dato, yytext, linea_actual, columna_actual);
+    insertarFinal(&listaPRClasificacionTipo, &dato, sizeof(dato));
+    columna_actual += yyleng;
     }
 (struct|union) { //PR Struct/Union
-    // printf("\nEncontre una palabra reservada de struct/union: %s\n", yytext);
+    DatoCargado dato;
+    cargarDato(&dato, yytext, linea_actual, columna_actual);
+    insertarFinal(&listaPRStructUnion, &dato, sizeof(dato));
+    columna_actual += yyleng;
     }
 (enum) { //PR Enumeración
-    // printf("\nEncontre una palabra reservada enum: %s\n", yytext);
+    DatoCargado dato;
+    cargarDato(&dato, yytext, linea_actual, columna_actual);
+    insertarFinal(&listaPREnumeracion, &dato, sizeof(dato));
+    columna_actual += yyleng;
     }
 (case|default) { //PR Etiqueta
-    // printf("\nEncontre una palabra reservada de etiqueta: %s\n", yytext);
+    DatoCargado dato;
+    cargarDato(&dato, yytext, linea_actual, columna_actual);
+    insertarFinal(&listaPREtiqueta, &dato, sizeof(dato));
+    columna_actual += yyleng;
     }
 (if|else|switch) { //PR Selección
-    // printf("\nEncontre una palabra reservada de selección: %s\n", yytext);
+    DatoCargado dato;
+    cargarDato(&dato, yytext, linea_actual, columna_actual);
+    insertarFinal(&listaPRSeleccion, &dato, sizeof(dato));
+    columna_actual += yyleng;
     }
 (for|while|do) { //PR Iteración
-    // printf("\nEncontre una palabra reservada de iteracion: %s\n", yytext);
+    DatoCargado dato;
+    cargarDato(&dato, yytext, linea_actual, columna_actual);
+    insertarFinal(&listaPRIteracion, &dato, sizeof(dato));
+    columna_actual += yyleng;
     }
 (return|break|continue|goto) { //PR Salto
-    // printf("\nEncontre una palabra reservada de salto: %s\n", yytext);
+    DatoCargado dato;
+    cargarDato(&dato, yytext, linea_actual, columna_actual);
+    insertarFinal(&listaPRSalto, &dato, sizeof(dato));
+    columna_actual += yyleng;
     }
 (sizeof) { //PR Unario
-    // printf("\nEncontre una palabra reservada unaria: %s\n", yytext);
+    DatoCargado dato;
+    cargarDato(&dato, yytext, linea_actual, columna_actual);
+    insertarFinal(&listaPRUnario, &dato, sizeof(dato));
+    columna_actual += yyleng;
     }
 {noDigito}({noDigito}|{digito})* { //Identificador
     // printf("\nEncontre un identificador: %s\n", yytext);
@@ -123,134 +139,39 @@ equis [xX]
     }
 {digitoNoCero}{digito}* { //Entero decimal           
     // printf("\nEncontre un Entero decimal: %s\n", yytext);
-    insertarInicio(&listaDecimales, yytext, strlen(yytext) +1);/*+1 por el \0 al final de la cadena*/
+    insertarOrdenado(&listaDecimales, yytext, strlen(yytext) +1, compararInt);/*+1 por el \0 al final de la cadena*/
     columna_actual += yyleng;
     } 
 0{equis}{digitoHexa}+ { //Entero hexadecimal
-    // printf("\nEncontre un Entero hexadecimal: %s\n", yytext);
-    insertarInicio(&listaHexadecimales, yytext, strlen(yytext) +1);
+    insertarOrdenado(&listaHexadecimales, yytext, strlen(yytext) +1, compararHexa);
     columna_actual += yyleng;
     }
 0{digitoOctal}* { //Entero octal
-    // printf("\nEncontre un Entero octal: %s\n", yytext);
-    insertarInicio(&listaOctales, yytext, strlen(yytext) +1);
+    insertarFinal(&listaOctales, yytext, strlen(yytext) +1);
     columna_actual += yyleng;
     } 
 {digito}+\.{digito}+ { //Constantes reales
-    // printf("\nEncontre una Constante real: %s\n", yytext);
-    insertarInicio(&listaReales, yytext, strlen(yytext) +1);
+    insertarFinal(&listaReales, yytext, strlen(yytext) +1);
     columna_actual += yyleng;
     }
 '(\\.|[^\\'])' { //Constantes caracter
-    // printf("\nEncontre un caracter: %s\n", yytext);
-    insertarInicio(&listaCaracteres, yytext, strlen(yytext) +1);
+    insertarFinal(&listaCaracteres, yytext, strlen(yytext) +1);
     columna_actual += yyleng;
     }
-"(" { //Operadores/Puntuadores
-    insertarOrdenado(&listaOperadorPuntuacion, yytext, strlen(yytext) +1, compararChar);
+[+\-*/%=&|^~!<>?:;,.\(\)\{\}\[\]] {
+    insertarOperador(&listaOperadorPuntuacion, yytext, strlen(yytext) + 1);
     columna_actual += yyleng;
-    }
-")" {
-    insertarOrdenado(&listaOperadorPuntuacion, yytext, strlen(yytext) +1, compararChar);
-    columna_actual += yyleng;
-    }
-"{" {
-    insertarOrdenado(&listaOperadorPuntuacion, yytext, strlen(yytext) +1, compararChar);
-    columna_actual += yyleng;
-    }
-"}" {
-    insertarOrdenado(&listaOperadorPuntuacion, yytext, strlen(yytext) +1, compararChar);
-    columna_actual += yyleng;
-    }
-"[" {
-    insertarOrdenado(&listaOperadorPuntuacion, yytext, strlen(yytext) +1, compararChar);
-    columna_actual += yyleng;
-    }
-"]" {
-    insertarOrdenado(&listaOperadorPuntuacion, yytext, strlen(yytext) +1, compararChar);
-    columna_actual += yyleng;
-    }
-";" {
-    insertarOrdenado(&listaOperadorPuntuacion, yytext, strlen(yytext) +1, compararChar);
-    columna_actual += yyleng;
-    }
-"," {
-    insertarOrdenado(&listaOperadorPuntuacion, yytext, strlen(yytext) +1, compararChar);
-    columna_actual += yyleng;
-    }
-":" {
-    insertarOrdenado(&listaOperadorPuntuacion, yytext, strlen(yytext) +1, compararChar);
-    columna_actual += yyleng;
-    }
-"." {
-    insertarOrdenado(&listaOperadorPuntuacion, yytext, strlen(yytext) +1, compararChar);
-    columna_actual += yyleng;
-    }
-"=" {
-    insertarOrdenado(&listaOperadorPuntuacion, yytext, strlen(yytext) +1, compararChar);
-    columna_actual += yyleng;
-    }
-"+" {
-    insertarOrdenado(&listaOperadorPuntuacion, yytext, strlen(yytext) +1, compararChar);
-    columna_actual += yyleng;
-    }
-"-" {
-    insertarOrdenado(&listaOperadorPuntuacion, yytext, strlen(yytext) +1, compararChar);
-    columna_actual += yyleng;
-    }
-"*" {
-    insertarOrdenado(&listaOperadorPuntuacion, yytext, strlen(yytext) +1, compararChar);
-    columna_actual += yyleng;
-    }
-"/" {
-    insertarOrdenado(&listaOperadorPuntuacion, yytext, strlen(yytext) +1, compararChar);
-    columna_actual += yyleng;
-    }
-"%" {
-    insertarOrdenado(&listaOperadorPuntuacion, yytext, strlen(yytext) +1, compararChar);
-    columna_actual += yyleng;
-    }
-"&" {
-    insertarOrdenado(&listaOperadorPuntuacion, yytext, strlen(yytext) +1, compararChar);
-    columna_actual += yyleng;
-    }
-"|" {
-    insertarOrdenado(&listaOperadorPuntuacion, yytext, strlen(yytext) +1, compararChar);
-    columna_actual += yyleng;
-    }
-"^" {
-    insertarOrdenado(&listaOperadorPuntuacion, yytext, strlen(yytext) +1, compararChar);
-    columna_actual += yyleng;
-    }
-"~" {
-    insertarOrdenado(&listaOperadorPuntuacion, yytext, strlen(yytext) +1, compararChar);
-    columna_actual += yyleng;
-    }
-"!" {
-    insertarOrdenado(&listaOperadorPuntuacion, yytext, strlen(yytext) +1, compararChar);
-    columna_actual += yyleng;
-    }
-"<" {
-    insertarOrdenado(&listaOperadorPuntuacion, yytext, strlen(yytext) +1, compararChar);
-    columna_actual += yyleng;
-    }
-">" {
-    insertarOrdenado(&listaOperadorPuntuacion, yytext, strlen(yytext) +1, compararChar);
-    columna_actual += yyleng;
-    }
-"?" {
-    insertarOrdenado(&listaOperadorPuntuacion, yytext, strlen(yytext) +1, compararChar);
-    columna_actual += yyleng;
-    }
+}
 
 [ \t]+ { columna_actual += yyleng; }
 
 \n+ { linea_actual += yyleng; columna_actual = INICIO_CONTEO_COLUMNA; }
 
-[^ \t\n] { //Falta implementar que imprima el primer caracter no reconocido
+[^ \t\n] {
+    snprintf(primerNoReconocido, sizeof(primerNoReconocido), "%s", yytext);
     columna_actual += yyleng;
     BEGIN(tokenNoReconocido);
-    }
+}
 <tokenNoReconocido>{ //NoReconocido
     <<EOF>> {
         fprintf(stderr, "\n");
@@ -263,14 +184,17 @@ equis [xX]
         BEGIN(INITIAL);
     }
     [^ \t\n]+ {
+        char buffer[256];
+        snprintf(buffer, sizeof(buffer), "%s%s", primerNoReconocido, yytext);
+        DatoCargado dato;
+        cargarDato(&dato, buffer, linea_actual, columna_actual);
+        insertarFinal(&listaNoReconocidas, &dato, sizeof(dato));
         columna_actual += yyleng;
-        insertarInicio(&listaNoReconocidas, yytext, strlen(yytext) +1);
-        fprintf(stderr, "%s\n", yytext);
         BEGIN(INITIAL);
     }
 }
 
-<<EOF>> { printf("%s:%d:%d: EOF alcanzado \n", archivo_yyin, linea_actual, columna_actual); yyterminate(); }
+<<EOF>> { yyterminate(); }
 
     /* Reglas por defecto de Flex: */
         /* <*>.|\n { ECHO; } */
@@ -312,54 +236,44 @@ int main(int argc, char *argv[]) {
 
     yylex();
 
-printf("* Listado de identificadores encontrados:\n");
+    printf("* Listado de identificadores encontrados:\n");
     imprimirIdentificadores(listaIdentificadores);
-    
     printf("* Listado de literales cadena encontrados:\n");
     imprimirLiteralCadena(listaLiteralCadena);
-
     printf("* Listado de palabras reservadas (clase de almacenamiento):\n");
-    
+    imprimirPR(listaPRAlmacenamiento);
     printf("* Listado de palabras reservadas (especificadores de tipo):\n");
-    imprimirPREspecificadorTipo(listaPREspecificadorTipo);
-    
+    imprimirPR(listaPREspecificadorTipo);
     printf("* Listado de palabras reservadas (calificadores de tipo):\n");
-    
+    imprimirPR(listaPRClasificacionTipo);
     printf("* Listado de palabras reservadas (struct o union):\n");
-
+    imprimirPR(listaPRStructUnion);
     printf("* Listado de palabras reservadas (enumeracion):\n");
-    
+    imprimirPR(listaPREnumeracion);
     printf("* Listado de palabras reservadas (etiqueta):\n");
-    
+    imprimirPR(listaPREtiqueta);
     printf("* Listado de palabras reservadas (seleccion):\n");
-    
+    imprimirPR(listaPRSeleccion);
     printf("* Listado de palabras reservadas (iteracion):\n");
-    
+    imprimirPR(listaPRIteracion);
     printf("* Listado de palabras reservadas (salto):\n");
-    
+    imprimirPR(listaPRSalto);
     printf("* Listado de palabras reservadas (unario):\n");
-
+    imprimirPR(listaPRUnario);
     printf("* Listado de constantes enteras decimales:\n");
     imprimirEnteros(listaDecimales, 10);
-    
     printf("* Listado de constantes enteras hexadecimales:\n");
-    imprimirEnteros(listaDecimales, 16);
-
+    imprimirEnteros(listaHexadecimales, 16);
     printf("* Listado de constantes enteras octales:\n");
-    imprimirEnteros(listaDecimales, 8);
-
+    imprimirEnteros(listaOctales, 8);
     printf("* Listado de constantes reales:\n");
     imprimirReales(listaReales);
-    
     printf("* Listado de constantes caracter enumerados:\n");
-    
+    imprimirCaracteres(listaCaracteres);
     printf("* Listado de operadores/caracteres de puntuacion:\n");
     imprimirOperadorPuntuacion(listaOperadorPuntuacion);
-    
     printf("* Listado de cadenas no reconocidas:\n");
-    imprimirNoReconocidas(listaNoReconocidas);
-
-
+    imprimirPR(listaNoReconocidas);
 
     if (argc == 3) //Si se usó archivo de salida, cerrarlo.
     {

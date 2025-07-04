@@ -65,12 +65,62 @@ void insertarOrdenado(NodoGenerico **lista, void *nuevo_elemento, size_t tamElem
     }
 }
 
+void insertarOperador(NodoGenerico **lista, void *nuevo_elemento, size_t tamElemento) {
+    NodoGenerico *actual = *lista;
+    while (actual) {
+        DatoOperador *op = (DatoOperador*)actual->elemento;
+        if (strcmp(op->operador, (char*)nuevo_elemento) == 0) {
+            op->cantidad++;
+            return;
+        }
+        actual = actual->sgte;
+    }
+    // Si no está, lo agrego al final
+    DatoOperador nuevoOp;
+    strncpy(nuevoOp.operador, (char*)nuevo_elemento, sizeof(nuevoOp.operador) - 1);
+    nuevoOp.operador[sizeof(nuevoOp.operador) - 1] = '\0';
+    nuevoOp.cantidad = 1;
+    insertarFinal(lista, &nuevoOp, sizeof(nuevoOp));
+}
+
 int compararChar(const void* a, const void* b) {
     return strcmp(a,b);
 }
 
-int compararCadena(const void* a, const void* b) {
-    return strcmp(b,a);
+int compararInt(const void *a, const void *b) {
+    int ia = *(const int *)a;
+    int ib = *(const int *)b;
+    return (ia > ib) - (ia < ib);
+}
+
+int compararHexa(const void *a, const void *b) {
+    int ia = (int)strtol((const char *)a, NULL, 16);
+    int ib = (int)strtol((const char *)b, NULL, 16);
+    return (ia > ib) - (ia < ib);
+}
+
+int compararOctal(const void *a, const void *b) {
+    int ia = (int)strtol((const char *)a, NULL, 8);
+    int ib = (int)strtol((const char *)b, NULL, 8);
+    return (ia > ib) - (ia < ib);
+}
+
+int compararCadenaLongitud(const void *a, const void *b) {
+    const char *sa = (const char *)a;
+    const char *sb = (const char *)b;
+    int la = strlen(sa);
+    int lb = strlen(sb);
+
+    if (la != lb)
+        return la - lb;
+    return strcmp(sa, sb);
+}
+
+void cargarDato(DatoCargado *dato, const char *palabra, int linea, int columna) {
+    strncpy(dato->palabra, palabra, sizeof(dato->palabra) - 1);
+    dato->palabra[sizeof(dato->palabra) - 1] = '\0';
+    dato->linea = linea;
+    dato->columna = columna;
 }
 
 void imprimirIdentificadores(NodoGenerico *lista) {
@@ -88,36 +138,50 @@ void imprimirIdentificadores(NodoGenerico *lista) {
     printf("\n");
 }
 
-void imprimirPRAlmacenamiento(NodoGenerico *lista) {
+void imprimirPR(NodoGenerico *lista) {
     NodoGenerico *actual = lista;
+    if (actual == NULL)
+    {
+        printf("-");
+        printf("\n");
+    }
+    
     while (actual) {
         DatoCargado *dato = (DatoCargado*)actual->elemento;
         printf("%s: linea %d, columna %d\n", dato->palabra, dato->linea, dato->columna);
         actual = actual->sgte;
     }
-}
 
-void imprimirPREspecificadorTipo(NodoGenerico *lista) {
-    NodoGenerico *actual = lista;
-    while (actual) {
-        DatoCargado *dato = (DatoCargado*)actual->elemento;
-        printf("%s: linea %d, columna %d\n", dato->palabra, dato->linea, dato->columna);
-        actual = actual->sgte;
-    }
+    printf("\n");
 }
 
 void imprimirEnteros(NodoGenerico *lista, int base){
     NodoGenerico *actual;
-    int sumaTotal= 0;
 
-    for(actual = lista; actual != NULL; actual = actual->sgte) {
-        int valorEnInt = (int)strtol(actual->elemento, NULL, base);
-        printf("%s: valor entero decimal %d\n", actual->elemento,valorEnInt);
-
-        sumaTotal += valorEnInt;
-    }
     if(base == 10) {
-      printf("Total acumulado de sumar todas las constantes decimales: %d",sumaTotal);  
+        int sumaTotal= 0;
+
+        for(actual = lista; actual != NULL; actual = actual->sgte) {
+            int valorEnInt = (int)strtol((const char*)actual->elemento, NULL, base);
+            printf("%d: valor entero decimal %d\n", valorEnInt,valorEnInt);
+            sumaTotal += valorEnInt;
+        }
+        if (sumaTotal > 0)
+        {
+            printf("Total acumulado de sumar todas las constantes decimales: %d",sumaTotal);
+        }
+        
+        printf("\n");
+    } else if(base == 16) {
+        for(actual = lista; actual != NULL; actual = actual->sgte) {
+            int valorEnInt = (int)strtol((const char*)actual->elemento, NULL, base);
+            printf("%s: valor entero decimal %d\n", actual->elemento, valorEnInt);
+        }
+    } else {
+        for(actual = lista; actual != NULL; actual = actual->sgte) {
+            int valorEnInt = (int)strtol((const char*)actual->elemento, NULL, base);
+            printf("%s: valor entero decimal %d\n", actual->elemento, valorEnInt);
+        }
     }
 
     printf("\n");
@@ -127,18 +191,37 @@ void imprimirReales(NodoGenerico *lista) {
     NodoGenerico *actual;
 
     for(actual = lista; actual != NULL; actual = actual->sgte) {
-        double valor = *(double*) actual->elemento;
+        double valor = strtod((const char*)actual->elemento, NULL);
         int parteEntera = (int) valor;
         double mantisa = valor - parteEntera;
 
-        printf("%f: parte entera %d, mantisa %f\n",valor,parteEntera,mantisa);
+        if (valor == (double)parteEntera) {
+            printf("%.1f: parte entera %.6f, mantisa %.6f\n", valor, (double)parteEntera, mantisa);
+        } else {
+            printf("%g: parte entera %.6f, mantisa %.6f\n", valor, (double)parteEntera, mantisa);
+        }
     }
 
     printf("\n");
 }
 
-void imprimirConstCaracter(NodoGenerico *lista) {
-    //implementar
+void imprimirCaracteres(NodoGenerico *lista) {
+    NodoGenerico *actual;
+    int contador = 1;
+
+    for(actual = lista; actual != NULL; actual = actual->sgte) {
+        char *caracter = (const char *)actual->elemento;
+        if (caracter[1] == '\\') {
+            // Es un caracter de escape, imprimir ambos caracteres
+            printf("%d) '\\%c'\n", contador, caracter[2]);
+        } else {
+            // Es un caracter normal
+            printf("%d) '%c'\n", contador, caracter[1]);
+        }
+        contador++;
+    }
+
+    printf("\n");
 }
 
 void imprimirLiteralCadena(NodoGenerico *lista) {
@@ -154,15 +237,10 @@ void imprimirLiteralCadena(NodoGenerico *lista) {
 
 void imprimirOperadorPuntuacion(NodoGenerico *lista) {
     NodoGenerico *actual = lista;
-    while (actual != NULL) {
-        int contador = 1;
-        NodoGenerico *siguiente = actual->sgte;
-        while (siguiente != NULL && strcmp((char*)actual->elemento, (char*)siguiente->elemento) == 0) {
-            contador++;
-            siguiente = siguiente->sgte;
-        }
-        printf("%s: aparece %d %s\n", (char*)actual->elemento, contador, contador == 1 ? "vez" : "veces");
-        actual = siguiente;
+    while (actual) {
+        DatoOperador *op = (DatoOperador*)actual->elemento;
+        printf("%s: aparece %d %s\n", op->operador, op->cantidad, op->cantidad == 1 ? "vez" : "veces");
+        actual = actual->sgte;
     }
     printf("\n");
 }
