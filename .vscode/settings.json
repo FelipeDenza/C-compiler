@@ -1,5 +1,6 @@
 {
     "files.associations": {
-        "estructuras.h": "c"
+        "estructuras.h": "c",
+        "funcionalidades.h": "c"
     }
 }

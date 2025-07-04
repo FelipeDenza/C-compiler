@@ -32,6 +32,12 @@ void cargarDato(DatoCargado *dato, const char *palabra, int linea, int columna) 
 
 void imprimirIdentificadores(NodoGenerico *lista, FILE *output) {
     NodoGenerico *actual = lista;
+    if (actual == NULL)
+    {
+        fprintf(output, "-\n\n");
+        return;
+    }
+
     while (actual != NULL) {
         int contador = 1;
         NodoGenerico *siguiente = actual->sgte;
@@ -46,15 +52,20 @@ void imprimirIdentificadores(NodoGenerico *lista, FILE *output) {
 }
 
 void imprimirLiteralCadena(NodoGenerico *lista, FILE *output) {
-                NodoGenerico *actual;
+    if (lista == NULL) {
+        fprintf(output, "-\n\n");
+        return;
+    }
+    
+    NodoGenerico *actual;
             
-                for(actual = lista; actual != NULL; actual = actual->sgte) {
-                    int longitud = strlen((const char*)actual->elemento) -2; //-2 para restar la longitud de las comillas
-                    fprintf(output, "%s: longitud %d \n", (char *)actual->elemento,longitud);
-                }
+    for(actual = lista; actual != NULL; actual = actual->sgte) {
+        int longitud = strlen((const char*)actual->elemento) -2; //-2 para restar la longitud de las comillas
+        fprintf(output, "%s: longitud %d \n", (char *)actual->elemento,longitud);
+    }
             
-                fprintf(output, "\n");
-            }
+    fprintf(output, "\n");
+}
 
 void imprimirPR(NodoGenerico *lista, FILE *output) {
     NodoGenerico *actual = lista;
@@ -74,6 +85,11 @@ void imprimirPR(NodoGenerico *lista, FILE *output) {
 }
 
 void imprimirEnteros(NodoGenerico *lista, int base, FILE *output){
+    if (lista == NULL) {
+        fprintf(output, "-\n\n");
+        return;
+    }
+
     NodoGenerico *actual;
     
     if(base == 10) {
@@ -107,6 +123,11 @@ void imprimirEnteros(NodoGenerico *lista, int base, FILE *output){
 }
 
 void imprimirReales(NodoGenerico *lista, FILE *output) {
+    if (lista == NULL) {
+        fprintf(output, "-\n\n");
+        return;
+    }
+
     NodoGenerico *actual;
 
     for(actual = lista; actual != NULL; actual = actual->sgte) {
@@ -125,6 +146,11 @@ void imprimirReales(NodoGenerico *lista, FILE *output) {
 }
 
 void imprimirCaracteres(NodoGenerico *lista, FILE *output) {
+    if (lista == NULL) {
+        fprintf(output, "-\n\n");
+        return;
+    }
+
     NodoGenerico *actual;
     int contador = 1;
 
@@ -145,6 +171,13 @@ void imprimirCaracteres(NodoGenerico *lista, FILE *output) {
 
 void imprimirOperadorPuntuacion(NodoGenerico *lista, FILE *output) {
     NodoGenerico *actual = lista;
+
+    if (actual == NULL)
+    {
+        fprintf(output, "-\n\n");
+        return;
+    }
+    
     while (actual) {
         DatoOperador *op = (DatoOperador*)actual->elemento;
         fprintf(output, "%s: aparece %d %s\n", op->operador, op->cantidad, op->cantidad == 1 ? "vez" : "veces");

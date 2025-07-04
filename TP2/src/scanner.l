@@ -43,6 +43,8 @@ digitoOctal [0-7]
 digitoHexa [0-9a-fA-F]
 noDigito [_a-zA-Z]
 equis [xX]
+
+    /*Palabras reservadas*/
 pRAlmacenamiento (auto|register|static|extern|typedef)
 pREspecificacionTipo (int|char|float|double|void|short|long|signed|unsigned)
 pRClasificacionTipo (const|volatile)
@@ -53,6 +55,7 @@ pRSeleccion (if|else|switch)
 pRIteracion (for|while|do)
 pRSalto (return|break|continue|goto)
 pRUnario (sizeof)
+
 constanteCaracter '(\\.|[^\\'])'
 operadoresPuntuadores [+\-*/%=&|^~!<>?:;,.\(\)\{\}\[\]]
 literalCadena \"([^\"\\\n]|\\.)*\"
@@ -64,80 +67,144 @@ literalCadena \"([^\"\\\n]|\\.)*\"
         /* Esto podría utilizarse para declarar variables que son locales a la rutina de análisis léxico y (después de las declaraciones) al código que debe ejecutarse siempre que se entra a la rutina de análisis léxico */
     /* 2. NO pueden hacerse comentarios sin sangría, ya que estos no se copian literalmente al archivo de salida del analizador léxico (scanner) generado (*.lex.yy.c) */
 %%
-
-{literalCadena}  { //Literal cadena
-    insertarOrdenado(&listaLiteralCadena, yytext, strlen(yytext) + 1, compararCadenaLongitud);
-    columna_actual += yyleng;
-}
-{pRAlmacenamiento} {  //PR Almacenamiento
-    insertarPR(&listaPRAlmacenamiento, yytext, linea_actual, columna_actual, yyleng);
-}
-{pREspecificacionTipo} { //PR Especificador de Tipo
-    insertarPR(&listaPREspecificadorTipo, yytext, linea_actual, columna_actual, yyleng);
-}
-{pRClasificacionTipo} { //PR Clasificación de Tipo
-    insertarPR(&listaPRClasificacionTipo, yytext, linea_actual, columna_actual, yyleng);
-    }
-{pRStructUnion} { //PR Struct/Union
-    insertarPR(&listaPRStructUnion, yytext, linea_actual, columna_actual, yyleng);
-    }
-{pREnumeracion} { //PR Enumeración
-    insertarPR(&listaPREnumeracion, yytext, linea_actual, columna_actual, yyleng);
-    }
-{pREtiqueta} { //PR Etiqueta
-    insertarPR(&listaPREtiqueta, yytext, linea_actual, columna_actual, yyleng);
-    }
-{pRSeleccion} { //PR Selección
-    insertarPR(&listaPRSeleccion, yytext, linea_actual, columna_actual, yyleng);
-    }
-{pRIteracion} { //PR Iteración
-    insertarPR(&listaPRIteracion, yytext, linea_actual, columna_actual, yyleng);
-    }
-{pRSalto} { //PR Salto
-    insertarPR(&listaPRSalto, yytext, linea_actual, columna_actual, yyleng);
-    }
-{pRUnario} { //PR Unario
-    insertarPR(&listaPRUnario, yytext, linea_actual, columna_actual, yyleng);
-    }
-{noDigito}({noDigito}|{digito})* { //Identificador
-    insertarOrdenado(&listaIdentificadores, yytext, strlen(yytext) +1, compararChar);
-    columna_actual += yyleng;
-    }
-{digitoNoCero}{digito}* { //Entero decimal           
+    /* === CONSTANTES ENTERAS DECIMALES === */
+    /* Se guarda su valor en listaDecimales en orden de aparición.
+     * Además se acumulan para calcular el total de la suma de todos los decimales.
+    */
+{digitoNoCero}{digito}* {           
     insertarOrdenado(&listaDecimales, yytext, strlen(yytext) +1, compararInt);/*+1 por el \0 al final de la cadena*/
     columna_actual += yyleng;
     } 
-0{equis}{digitoHexa}+ { //Entero hexadecimal
-    insertarOrdenado(&listaHexadecimales, yytext, strlen(yytext) +1, compararHexa);
-    columna_actual += yyleng;
-    }
-0{digitoOctal}* { //Entero octal
+
+    /* === CONSTANTES ENTERAS OCTALES === */
+    /* Se guardan en listaOctales en orden de aparición.*/
+0{digitoOctal}* { 
     insertarFinal(&listaOctales, yytext, strlen(yytext) +1);
     columna_actual += yyleng;
     } 
-{digito}+\.{digito}+ { //Constantes reales
+
+    /* === CONSTANTES ENTERO HEXADECIMAL === */
+    /* Se guardan en listaHexadecimales en orden de aparición.
+     * Se convierten a un entero decimal
+    */
+0{equis}{digitoHexa}+ { 
+    insertarOrdenado(&listaHexadecimales, yytext, strlen(yytext) +1, compararHexa);
+    columna_actual += yyleng;
+    }
+
+    /* === CONSTANTES REALES === */
+    /* Se guardan en listaReales en orden de aparición. 
+     * Dsp se separa su parte entera y su mantisa.
+    */
+{digito}+\.{digito}+ { 
     insertarFinal(&listaReales, yytext, strlen(yytext) +1);
     columna_actual += yyleng;
     }
-{constanteCaracter} { //Constantes caracter
+
+    /* === CONSTANTES CARACTER === */
+    /* Se guardan en listaCaracteres en orden de aparición.
+     * Se enumeran.
+    */
+{constanteCaracter} {
     insertarFinal(&listaCaracteres, yytext, strlen(yytext) +1);
     columna_actual += yyleng;
     }
+
+    /* === LITERALES CADENA === */
+    /* Se guardan en listaLiteralCadena ordenadas por longitud ascendente.*/
+{literalCadena}  {
+    insertarOrdenado(&listaLiteralCadena, yytext, strlen(yytext) + 1, compararCadenaLongitud);
+    columna_actual += yyleng;
+    }
+    /* PALABRAS RESERVADAS GENERAL 
+     *Se guardan en su respectiva lista según su categoría sintáctica
+     * Se muestra en que número de línea y columna se encuentra.
+    */
+
+    /* === PALABRAS RESERVADAS: Especificadores de clase de almacenamiento === */
+{pRAlmacenamiento} { 
+    insertarPR(&listaPRAlmacenamiento, yytext, linea_actual, columna_actual, yyleng);
+    }
+
+    /* === PALABRAS RESERVADAS: Especificadores de tipo === */
+{pREspecificacionTipo} { 
+    insertarPR(&listaPREspecificadorTipo, yytext, linea_actual, columna_actual, yyleng);
+}
+
+    /* === PALABRAS RESERVADAS: Calificadores de tipo === */
+{pRClasificacionTipo} { 
+    insertarPR(&listaPRClasificacionTipo, yytext, linea_actual, columna_actual, yyleng);
+    }
+
+    /* === PALABRAS RESERVADAS: Struct o Union === */
+{pRStructUnion} { 
+    insertarPR(&listaPRStructUnion, yytext, linea_actual, columna_actual, yyleng);
+    }
+
+    /* === PALABRAS RESERVADAS: Enumeración === */
+{pREnumeracion} { 
+    insertarPR(&listaPREnumeracion, yytext, linea_actual, columna_actual, yyleng);
+    }
+
+    /* === PALABRAS RESERVADAS: Etiqueta === */
+{pREtiqueta} { 
+    insertarPR(&listaPREtiqueta, yytext, linea_actual, columna_actual, yyleng);
+    }
+
+    /* === PALABRAS RESERVADAS: Selección === */
+{pRSeleccion} { 
+    insertarPR(&listaPRSeleccion, yytext, linea_actual, columna_actual, yyleng);
+    }
+
+    /* === PALABRAS RESERVADAS: Iteración === */
+{pRIteracion} { 
+    insertarPR(&listaPRIteracion, yytext, linea_actual, columna_actual, yyleng);
+    }
+
+    /* === PALABRAS RESERVADAS: Salto === */
+{pRSalto} {
+    insertarPR(&listaPRSalto, yytext, linea_actual, columna_actual, yyleng);
+    }
+
+    /* === PALABRAS RESERVADAS: Unario === */
+{pRUnario} {
+    insertarPR(&listaPRUnario, yytext, linea_actual, columna_actual, yyleng);
+    }
+
+    /* === IDENTIFICADORES === */
+    /* Se guardan en listaIdentificadores ordenados alfabéticamente.
+     * Se indica cuántas veces aparece cada uno.
+    */
+{noDigito}({noDigito}|{digito})* { 
+    insertarOrdenado(&listaIdentificadores, yytext, strlen(yytext) +1, compararChar);
+    columna_actual += yyleng;
+    }
+
+    /* === CARACTERES DE OPERADORES Y PUNTUACIÓN === */
+    /* Se guardan en listaOperadorPuntuacion en orden según su primera aparición.
+     * Se indica cuántas veces aparece cada uno.
+    */
 {operadoresPuntuadores} {
     insertarOperador(&listaOperadorPuntuacion, yytext, strlen(yytext) + 1);
     columna_actual += yyleng;
 }
 
+
 [ \t]+ { columna_actual += yyleng; }
 
 \n+ { linea_actual += yyleng; columna_actual = INICIO_CONTEO_COLUMNA; }
 
+    /* === LISTADO DE CADENAS NO RECONOCIDAS === */
+    /* Si se encuentra un carácter que no coincide con ninguna regla, 
+     * se almacena como primerNoReconocido e ingresamos al estado tokenNoReconocido.
+     * Se guardan en listaNoReconocidas junto con el número de línea y columna.
+    */
 [^ \t\n] {
     snprintf(primerNoReconocido, sizeof(primerNoReconocido), "%s", yytext);
     columna_actual += yyleng;
     BEGIN(tokenNoReconocido);
 }
-<tokenNoReconocido>{ //NoReconocido
+<tokenNoReconocido>{ 
     <<EOF>> {
         fprintf(stderr, "\n");
         BEGIN(INITIAL);

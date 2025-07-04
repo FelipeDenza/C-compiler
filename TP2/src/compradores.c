@@ -1,4 +1,5 @@
 #include <stdlib.h>
+#include <string.h>
 
 int compararChar(const void* a, const void* b) {
     return strcmp(a,b);
