@@ -12,6 +12,6 @@ void insertarOrdenado(NodoGenerico **lista, void *nuevo_elemento, size_t tamElem
 
 void insertarOperador(NodoGenerico **lista, void *nuevo_elemento, size_t tamElemento);
 
-void insertarPR(NodoGenerico **lista, const char *palabra, int linea_actual, int columna_actual, int longitud);
+void insertarPR(NodoGenerico **lista, const char *palabra, int linea_actual, int *columna_actual, int longitud);
 
 #endif

@@ -66,7 +66,7 @@ void insertarOperador(NodoGenerico **lista, void *nuevo_elemento, size_t tamElem
     insertarFinal(lista, &nuevoOp, sizeof(nuevoOp));
 }
 
-void insertarPR(NodoGenerico **lista, const char *palabra, int linea_actual, int columna_actual, int longitud) {
+void insertarPR(NodoGenerico **lista, const char *palabra, int linea_actual, int *columna_actual, int longitud) {
     DatoCargado dato;
     cargarDato(&dato, palabra, linea_actual, columna_actual);
     insertarFinal(lista, &dato, sizeof(dato));
