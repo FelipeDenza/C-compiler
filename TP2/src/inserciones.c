@@ -1,6 +1,6 @@
 #include <stdlib.h>
 #include "estructuras.h"
-
+#include "funcionalidades.h"
 
 void insertarInicio(NodoGenerico **lista, void *elemento, size_t tamElemento) {
     NodoGenerico *nuevo_nodo;
@@ -64,3 +64,10 @@ void insertarOperador(NodoGenerico **lista, void *nuevo_elemento, size_t tamElem
     nuevoOp.cantidad = 1;
     insertarFinal(lista, &nuevoOp, sizeof(nuevoOp));
 }
+
+void insertarPR(NodoGenerico **lista, const char *palabra, int linea_actual, int columna_actual, int longitud) {
+    DatoCargado dato;
+    cargarDato(&dato, palabra, linea_actual, columna_actual);
+    insertarFinal(lista, &dato, sizeof(dato));
+    columna_actual += longitud;
+}   

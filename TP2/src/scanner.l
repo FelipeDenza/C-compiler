@@ -12,6 +12,8 @@
 #include "funcionalidades.h"
 #include "listas.h"
 #include "estructuras.h"
+#include "comparadores.h"
+#include "inserciones.h"
 
 #define archivo_yyin "entrada.txt"
 
@@ -21,8 +23,6 @@
 int linea_actual = INICIO_CONTEO_LINEA, columna_actual = INICIO_CONTEO_COLUMNA;
 
 char primerNoReconocido[8];
-
-
 
 %}
 
@@ -57,7 +57,6 @@ constanteCaracter '(\\.|[^\\'])'
 operadoresPuntuadores [+\-*/%=&|^~!<>?:;,.\(\)\{\}\[\]]
 literalCadena \"([^\"\\\n]|\\.)*\"
 
-
 /* Fin de la sección de definiciones */
 
 /* Inicio de la sección de reglas. Aquí: */
@@ -71,64 +70,34 @@ literalCadena \"([^\"\\\n]|\\.)*\"
     columna_actual += yyleng;
 }
 {pRAlmacenamiento} {  //PR Almacenamiento
-    DatoCargado dato;
-    cargarDato(&dato, yytext, linea_actual, columna_actual);
-    insertarFinal(&listaPRAlmacenamiento, &dato, sizeof(dato));
-    columna_actual += yyleng;
+    insertarPR(&listaPRAlmacenamiento, yytext, linea_actual, columna_actual, yyleng);
 }
 {pREspecificacionTipo} { //PR Especificador de Tipo
-    DatoCargado dato;
-    cargarDato(&dato, yytext, linea_actual, columna_actual);
-    insertarFinal(&listaPREspecificadorTipo, &dato, sizeof(dato));
-    columna_actual += yyleng;
+    insertarPR(&listaPREspecificadorTipo, yytext, linea_actual, columna_actual, yyleng);
 }
 {pRClasificacionTipo} { //PR Clasificación de Tipo
-    DatoCargado dato;
-    cargarDato(&dato, yytext, linea_actual, columna_actual);
-    insertarFinal(&listaPRClasificacionTipo, &dato, sizeof(dato));
-    columna_actual += yyleng;
+    insertarPR(&listaPRClasificacionTipo, yytext, linea_actual, columna_actual, yyleng);
     }
 {pRStructUnion} { //PR Struct/Union
-    DatoCargado dato;
-    cargarDato(&dato, yytext, linea_actual, columna_actual);
-    insertarFinal(&listaPRStructUnion, &dato, sizeof(dato));
-    columna_actual += yyleng;
+    insertarPR(&listaPRStructUnion, yytext, linea_actual, columna_actual, yyleng);
     }
 {pREnumeracion} { //PR Enumeración
-    DatoCargado dato;
-    cargarDato(&dato, yytext, linea_actual, columna_actual);
-    insertarFinal(&listaPREnumeracion, &dato, sizeof(dato));
-    columna_actual += yyleng;
+    insertarPR(&listaPREnumeracion, yytext, linea_actual, columna_actual, yyleng);
     }
 {pREtiqueta} { //PR Etiqueta
-    DatoCargado dato;
-    cargarDato(&dato, yytext, linea_actual, columna_actual);
-    insertarFinal(&listaPREtiqueta, &dato, sizeof(dato));
-    columna_actual += yyleng;
+    insertarPR(&listaPREtiqueta, yytext, linea_actual, columna_actual, yyleng);
     }
 {pRSeleccion} { //PR Selección
-    DatoCargado dato;
-    cargarDato(&dato, yytext, linea_actual, columna_actual);
-    insertarFinal(&listaPRSeleccion, &dato, sizeof(dato));
-    columna_actual += yyleng;
+    insertarPR(&listaPRSeleccion, yytext, linea_actual, columna_actual, yyleng);
     }
 {pRIteracion} { //PR Iteración
-    DatoCargado dato;
-    cargarDato(&dato, yytext, linea_actual, columna_actual);
-    insertarFinal(&listaPRIteracion, &dato, sizeof(dato));
-    columna_actual += yyleng;
+    insertarPR(&listaPRIteracion, yytext, linea_actual, columna_actual, yyleng);
     }
 {pRSalto} { //PR Salto
-    DatoCargado dato;
-    cargarDato(&dato, yytext, linea_actual, columna_actual);
-    insertarFinal(&listaPRSalto, &dato, sizeof(dato));
-    columna_actual += yyleng;
+    insertarPR(&listaPRSalto, yytext, linea_actual, columna_actual, yyleng);
     }
 {pRUnario} { //PR Unario
-    DatoCargado dato;
-    cargarDato(&dato, yytext, linea_actual, columna_actual);
-    insertarFinal(&listaPRUnario, &dato, sizeof(dato));
-    columna_actual += yyleng;
+    insertarPR(&listaPRUnario, yytext, linea_actual, columna_actual, yyleng);
     }
 {noDigito}({noDigito}|{digito})* { //Identificador
     insertarOrdenado(&listaIdentificadores, yytext, strlen(yytext) +1, compararChar);
