@@ -1,9 +1,11 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
-#include "estructuras.h"
 #include "stddef.h"
+#include "estructuras.h"
 #include "listas.h"
+#include "comparadores.h"
+#include "inserciones.h"
 
 NodoGenerico *crearNodo(void *nuevo_elemento, size_t tamElemento){ // recibe el elemento generico y el tamanio en bytes del tipo de ese elemento
     NodoGenerico *nuevo_nodo = malloc(sizeof(NodoGenerico));      // ejemplo de como debe llegar: int numero= 4,  (&numero , sizeof(int))
@@ -19,102 +21,6 @@ NodoGenerico *crearNodo(void *nuevo_elemento, size_t tamElemento){ // recibe el 
     nuevo_nodo->sgte = NULL;
 
     return nuevo_nodo;
-}
-
-void insertarInicio(NodoGenerico **lista, void *elemento, size_t tamElemento) {
-    NodoGenerico *nuevo_nodo;
-
-    nuevo_nodo = crearNodo(elemento, tamElemento);
-    nuevo_nodo->sgte = *lista;
-    *lista = nuevo_nodo;
-}
-
-void insertarFinal(NodoGenerico **lista, void *elemento, size_t tamElemento) {
-    NodoGenerico *nuevo_nodo = crearNodo(elemento, tamElemento);
-
-    if (*lista == NULL) {
-        *lista = nuevo_nodo;
-    } else {
-        NodoGenerico *actual = *lista;
-        while (actual->sgte != NULL) {
-            actual = actual->sgte;
-        }
-        actual->sgte = nuevo_nodo;
-    }
-}
-
-void insertarOrdenado(NodoGenerico **lista, void *nuevo_elemento, size_t tamElemento, int (*cmp)(const void *, const void *)) { //lo importante esta en int (*cmp)(const void *, const void *) , es un puntero a una función
-    NodoGenerico *nuevo_nodo = crearNodo(nuevo_elemento, tamElemento);                                                          // esta función va a decir que comparo; int, char, etc.  
-    if (!nuevo_nodo) return;
-
-    NodoGenerico *aux1 = *lista;
-    NodoGenerico *aux2 = NULL;
-
-    while (aux1 != NULL && cmp(aux1->elemento, nuevo_elemento)<= 0) {
-        aux2 = aux1;
-        aux1 = aux1->sgte;
-    }
-
-    if (aux2 == NULL) {
-        // insertar al principio
-        nuevo_nodo->sgte = *lista;
-        *lista = nuevo_nodo;
-    } else {
-        // insertar en el medio o al final
-        aux2->sgte = nuevo_nodo;
-        nuevo_nodo->sgte = aux1;
-    }
-}
-
-void insertarOperador(NodoGenerico **lista, void *nuevo_elemento, size_t tamElemento) {
-    NodoGenerico *actual = *lista;
-    while (actual) {
-        DatoOperador *op = (DatoOperador*)actual->elemento;
-        if (strcmp(op->operador, (char*)nuevo_elemento) == 0) {
-            op->cantidad++;
-            return;
-        }
-        actual = actual->sgte;
-    }
-    // Si no está, lo agrego al final
-    DatoOperador nuevoOp;
-    strncpy(nuevoOp.operador, (char*)nuevo_elemento, sizeof(nuevoOp.operador) - 1);
-    nuevoOp.operador[sizeof(nuevoOp.operador) - 1] = '\0';
-    nuevoOp.cantidad = 1;
-    insertarFinal(lista, &nuevoOp, sizeof(nuevoOp));
-}
-
-int compararChar(const void* a, const void* b) {
-    return strcmp(a,b);
-}
-
-int compararInt(const void *a, const void *b) {
-    int ia = *(const int *)a;
-    int ib = *(const int *)b;
-    return (ia > ib) - (ia < ib);
-}
-
-int compararHexa(const void *a, const void *b) {
-    int ia = (int)strtol((const char *)a, NULL, 16);
-    int ib = (int)strtol((const char *)b, NULL, 16);
-    return (ia > ib) - (ia < ib);
-}
-
-int compararOctal(const void *a, const void *b) {
-    int ia = (int)strtol((const char *)a, NULL, 8);
-    int ib = (int)strtol((const char *)b, NULL, 8);
-    return (ia > ib) - (ia < ib);
-}
-
-int compararCadenaLongitud(const void *a, const void *b) {
-    const char *sa = (const char *)a;
-    const char *sb = (const char *)b;
-    int la = strlen(sa);
-    int lb = strlen(sb);
-
-    if (la != lb)
-        return la - lb;
-    return strcmp(sa, sb);
 }
 
 void cargarDato(DatoCargado *dato, const char *palabra, int linea, int columna) {
@@ -139,6 +45,17 @@ void imprimirIdentificadores(NodoGenerico *lista, FILE *output) {
     fprintf(output, "\n");
 }
 
+void imprimirLiteralCadena(NodoGenerico *lista, FILE *output) {
+                NodoGenerico *actual;
+            
+                for(actual = lista; actual != NULL; actual = actual->sgte) {
+                    int longitud = strlen((const char*)actual->elemento) -2; //-2 para restar la longitud de las comillas
+                    fprintf(output, "%s: longitud %d \n", (char *)actual->elemento,longitud);
+                }
+            
+                fprintf(output, "\n");
+            }
+
 void imprimirPR(NodoGenerico *lista, FILE *output) {
     NodoGenerico *actual = lista;
     if (actual == NULL)
@@ -152,17 +69,18 @@ void imprimirPR(NodoGenerico *lista, FILE *output) {
         fprintf(output, "%s: linea %d, columna %d\n", dato->palabra, dato->linea, dato->columna);
         actual = actual->sgte;
     }
-
+    
     fprintf(output, "\n");
 }
 
 void imprimirEnteros(NodoGenerico *lista, int base, FILE *output){
     NodoGenerico *actual;
-
+    
     if(base == 10) {
         int sumaTotal= 0;
-
+        
         for(actual = lista; actual != NULL; actual = actual->sgte) {
+            
             int valorEnInt = (int)strtol((const char*)actual->elemento, NULL, base);
             fprintf(output, "%d: valor entero decimal %d\n", valorEnInt,valorEnInt);
             sumaTotal += valorEnInt;
@@ -220,17 +138,6 @@ void imprimirCaracteres(NodoGenerico *lista, FILE *output) {
             fprintf(output, "%d) '%c'\n", contador, caracter[1]);
         }
         contador++;
-    }
-
-    fprintf(output, "\n");
-}
-
-void imprimirLiteralCadena(NodoGenerico *lista, FILE *output) {
-    NodoGenerico *actual;
-
-    for(actual = lista; actual != NULL; actual = actual->sgte) {
-        int longitud = strlen((const char*)actual->elemento) -2; //-2 para restar la longitud de las comillas
-        fprintf(output, "%s: longitud %d \n", (char *)actual->elemento,longitud);
     }
 
     fprintf(output, "\n");
@@ -294,4 +201,3 @@ void imprimirResultados(FILE *output) {
     fprintf(output, "* Listado de cadenas no reconocidas:\n");
     imprimirPR(listaNoReconocidas, output);
 };
-

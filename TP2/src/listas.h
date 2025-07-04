@@ -1,5 +1,8 @@
 #include "estructuras.h"
 
+#ifndef LISTAS_H
+#define LISTAS_H
+
 extern NodoGenerico *listaIdentificadores;
 extern NodoGenerico *listaLiteralCadena;
 extern NodoGenerico *listaPRAlmacenamiento;
@@ -19,3 +22,5 @@ extern NodoGenerico *listaReales;
 extern NodoGenerico *listaCaracteres;
 extern NodoGenerico *listaOperadorPuntuacion;
 extern NodoGenerico *listaNoReconocidas;
+
+#endif // LISTAS_H

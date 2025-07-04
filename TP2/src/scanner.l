@@ -43,6 +43,20 @@ digitoOctal [0-7]
 digitoHexa [0-9a-fA-F]
 noDigito [_a-zA-Z]
 equis [xX]
+pRAlmacenamiento (auto|register|static|extern|typedef)
+pREspecificacionTipo (int|char|float|double|void|short|long|signed|unsigned)
+pRClasificacionTipo (const|volatile)
+pRStructUnion (struct|union)
+pREnumeracion (enum)
+pREtiqueta (case|default)
+pRSeleccion (if|else|switch)
+pRIteracion (for|while|do)
+pRSalto (return|break|continue|goto)
+pRUnario (sizeof)
+constanteCaracter '(\\.|[^\\'])'
+operadoresPuntuadores [+\-*/%=&|^~!<>?:;,.\(\)\{\}\[\]]
+literalCadena \"([^\"\\\n]|\\.)*\"
+
 
 /* Fin de la sección de definiciones */
 
@@ -52,77 +66,75 @@ equis [xX]
     /* 2. NO pueden hacerse comentarios sin sangría, ya que estos no se copian literalmente al archivo de salida del analizador léxico (scanner) generado (*.lex.yy.c) */
 %%
 
-\"([^\"\\\n]|\\.)*\"  { //Literal cadena
+{literalCadena}  { //Literal cadena
     insertarOrdenado(&listaLiteralCadena, yytext, strlen(yytext) + 1, compararCadenaLongitud);
     columna_actual += yyleng;
 }
-(auto|register|static|extern|typedef) {  //PR Almacenamiento
+{pRAlmacenamiento} {  //PR Almacenamiento
     DatoCargado dato;
     cargarDato(&dato, yytext, linea_actual, columna_actual);
     insertarFinal(&listaPRAlmacenamiento, &dato, sizeof(dato));
     columna_actual += yyleng;
 }
-(int|char|float|double|void|short|long|signed|unsigned) { //PR Especificador de Tipo
+{pREspecificacionTipo} { //PR Especificador de Tipo
     DatoCargado dato;
     cargarDato(&dato, yytext, linea_actual, columna_actual);
     insertarFinal(&listaPREspecificadorTipo, &dato, sizeof(dato));
     columna_actual += yyleng;
 }
-(const|volatile) { //PR Clasificación de Tipo
+{pRClasificacionTipo} { //PR Clasificación de Tipo
     DatoCargado dato;
     cargarDato(&dato, yytext, linea_actual, columna_actual);
     insertarFinal(&listaPRClasificacionTipo, &dato, sizeof(dato));
     columna_actual += yyleng;
     }
-(struct|union) { //PR Struct/Union
+{pRStructUnion} { //PR Struct/Union
     DatoCargado dato;
     cargarDato(&dato, yytext, linea_actual, columna_actual);
     insertarFinal(&listaPRStructUnion, &dato, sizeof(dato));
     columna_actual += yyleng;
     }
-(enum) { //PR Enumeración
+{pREnumeracion} { //PR Enumeración
     DatoCargado dato;
     cargarDato(&dato, yytext, linea_actual, columna_actual);
     insertarFinal(&listaPREnumeracion, &dato, sizeof(dato));
     columna_actual += yyleng;
     }
-(case|default) { //PR Etiqueta
+{pREtiqueta} { //PR Etiqueta
     DatoCargado dato;
     cargarDato(&dato, yytext, linea_actual, columna_actual);
     insertarFinal(&listaPREtiqueta, &dato, sizeof(dato));
     columna_actual += yyleng;
     }
-(if|else|switch) { //PR Selección
+{pRSeleccion} { //PR Selección
     DatoCargado dato;
     cargarDato(&dato, yytext, linea_actual, columna_actual);
     insertarFinal(&listaPRSeleccion, &dato, sizeof(dato));
     columna_actual += yyleng;
     }
-(for|while|do) { //PR Iteración
+{pRIteracion} { //PR Iteración
     DatoCargado dato;
     cargarDato(&dato, yytext, linea_actual, columna_actual);
     insertarFinal(&listaPRIteracion, &dato, sizeof(dato));
     columna_actual += yyleng;
     }
-(return|break|continue|goto) { //PR Salto
+{pRSalto} { //PR Salto
     DatoCargado dato;
     cargarDato(&dato, yytext, linea_actual, columna_actual);
     insertarFinal(&listaPRSalto, &dato, sizeof(dato));
     columna_actual += yyleng;
     }
-(sizeof) { //PR Unario
+{pRUnario} { //PR Unario
     DatoCargado dato;
     cargarDato(&dato, yytext, linea_actual, columna_actual);
     insertarFinal(&listaPRUnario, &dato, sizeof(dato));
     columna_actual += yyleng;
     }
 {noDigito}({noDigito}|{digito})* { //Identificador
-    // printf("\nEncontre un identificador: %s\n", yytext);
     insertarOrdenado(&listaIdentificadores, yytext, strlen(yytext) +1, compararChar);
     columna_actual += yyleng;
     }
 {digitoNoCero}{digito}* { //Entero decimal           
-    // printf("\nEncontre un Entero decimal: %s\n", yytext);
     insertarOrdenado(&listaDecimales, yytext, strlen(yytext) +1, compararInt);/*+1 por el \0 al final de la cadena*/
     columna_actual += yyleng;
     } 
@@ -138,11 +150,11 @@ equis [xX]
     insertarFinal(&listaReales, yytext, strlen(yytext) +1);
     columna_actual += yyleng;
     }
-'(\\.|[^\\'])' { //Constantes caracter
+{constanteCaracter} { //Constantes caracter
     insertarFinal(&listaCaracteres, yytext, strlen(yytext) +1);
     columna_actual += yyleng;
     }
-[+\-*/%=&|^~!<>?:;,.\(\)\{\}\[\]] {
+{operadoresPuntuadores} {
     insertarOperador(&listaOperadorPuntuacion, yytext, strlen(yytext) + 1);
     columna_actual += yyleng;
 }
@@ -168,7 +180,7 @@ equis [xX]
         BEGIN(INITIAL);
     }
     [^ \t\n]+ {
-        char buffer[256];
+        char buffer[256]; //Buffer para unir el primer caracter con el resto del token no reconocido
         snprintf(buffer, sizeof(buffer), "%s%s", primerNoReconocido, yytext);
         DatoCargado dato;
         cargarDato(&dato, buffer, linea_actual, columna_actual);
