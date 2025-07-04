@@ -26,20 +26,22 @@ int compararCadenaLongitud(const void *a, const void *b);
 
 void cargarDato(DatoCargado *dato, char *palabra, int linea, int columna);
 
-void imprimirIdentificadores(NodoGenerico *lista);
+void imprimirIdentificadores(NodoGenerico *lista, FILE *output);
 
-void imprimirPR(NodoGenerico *lista);
+void imprimirPR(NodoGenerico *lista, FILE *output);
 
-void imprimirEnteros(NodoGenerico *lista, int base);
+void imprimirEnteros(NodoGenerico *lista, int base, FILE *output);
 
-void imprimirReales(NodoGenerico *lista);
+void imprimirReales(NodoGenerico *lista, FILE *output);
 
-void imprimirCaracteres(NodoGenerico *lista);
+void imprimirCaracteres(NodoGenerico *lista, FILE *output);
 
-void imprimirLiteralCadena(NodoGenerico *lista) ;
+void imprimirLiteralCadena(NodoGenerico *lista, FILE *output);
 
-void imprimirOperadorPuntuacion(NodoGenerico *lista);
+void imprimirOperadorPuntuacion(NodoGenerico *lista, FILE *output);
 
-void imprimirNoReconocidas(NodoGenerico *lista);
+void imprimirNoReconocidas(NodoGenerico *lista, FILE *output);
+
+void imprimirResultados(FILE *output);
 
 #endif

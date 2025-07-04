@@ -10,6 +10,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "funcionalidades.h"
+#include "listas.h"
+#include "estructuras.h"
 
 #define archivo_yyin "entrada.txt"
 
@@ -20,25 +22,7 @@ int linea_actual = INICIO_CONTEO_LINEA, columna_actual = INICIO_CONTEO_COLUMNA;
 
 char primerNoReconocido[8];
 
-NodoGenerico *listaIdentificadores = NULL;
-NodoGenerico *listaLiteralCadena = NULL;
-NodoGenerico *listaPRAlmacenamiento = NULL;
-NodoGenerico *listaPREspecificadorTipo = NULL;
-NodoGenerico *listaPRClasificacionTipo = NULL;
-NodoGenerico *listaPRStructUnion = NULL;
-NodoGenerico *listaPREnumeracion = NULL;
-NodoGenerico *listaPREtiqueta = NULL;
-NodoGenerico *listaPRSeleccion = NULL;
-NodoGenerico *listaPRIteracion = NULL;
-NodoGenerico *listaPRSalto = NULL;
-NodoGenerico *listaPRUnario = NULL;
-NodoGenerico *listaDecimales = NULL;
-NodoGenerico *listaHexadecimales = NULL;
-NodoGenerico *listaOctales = NULL;
-NodoGenerico *listaReales = NULL;
-NodoGenerico *listaCaracteres = NULL;
-NodoGenerico *listaOperadorPuntuacion = NULL;
-NodoGenerico *listaNoReconocidas = NULL;
+
 
 %}
 
@@ -236,44 +220,7 @@ int main(int argc, char *argv[]) {
 
     yylex();
 
-    printf("* Listado de identificadores encontrados:\n");
-    imprimirIdentificadores(listaIdentificadores);
-    printf("* Listado de literales cadena encontrados:\n");
-    imprimirLiteralCadena(listaLiteralCadena);
-    printf("* Listado de palabras reservadas (clase de almacenamiento):\n");
-    imprimirPR(listaPRAlmacenamiento);
-    printf("* Listado de palabras reservadas (especificadores de tipo):\n");
-    imprimirPR(listaPREspecificadorTipo);
-    printf("* Listado de palabras reservadas (calificadores de tipo):\n");
-    imprimirPR(listaPRClasificacionTipo);
-    printf("* Listado de palabras reservadas (struct o union):\n");
-    imprimirPR(listaPRStructUnion);
-    printf("* Listado de palabras reservadas (enumeracion):\n");
-    imprimirPR(listaPREnumeracion);
-    printf("* Listado de palabras reservadas (etiqueta):\n");
-    imprimirPR(listaPREtiqueta);
-    printf("* Listado de palabras reservadas (seleccion):\n");
-    imprimirPR(listaPRSeleccion);
-    printf("* Listado de palabras reservadas (iteracion):\n");
-    imprimirPR(listaPRIteracion);
-    printf("* Listado de palabras reservadas (salto):\n");
-    imprimirPR(listaPRSalto);
-    printf("* Listado de palabras reservadas (unario):\n");
-    imprimirPR(listaPRUnario);
-    printf("* Listado de constantes enteras decimales:\n");
-    imprimirEnteros(listaDecimales, 10);
-    printf("* Listado de constantes enteras hexadecimales:\n");
-    imprimirEnteros(listaHexadecimales, 16);
-    printf("* Listado de constantes enteras octales:\n");
-    imprimirEnteros(listaOctales, 8);
-    printf("* Listado de constantes reales:\n");
-    imprimirReales(listaReales);
-    printf("* Listado de constantes caracter enumerados:\n");
-    imprimirCaracteres(listaCaracteres);
-    printf("* Listado de operadores/caracteres de puntuacion:\n");
-    imprimirOperadorPuntuacion(listaOperadorPuntuacion);
-    printf("* Listado de cadenas no reconocidas:\n");
-    imprimirPR(listaNoReconocidas);
+    imprimirResultados(yyout);
 
     if (argc == 3) //Si se usó archivo de salida, cerrarlo.
     {
