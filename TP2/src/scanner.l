@@ -14,12 +14,9 @@
 #include "estructuras.h"
 #include "comparadores.h"
 #include "inserciones.h"
-
-#define archivo_yyin "entrada.txt"
-
 #define INICIO_CONTEO_LINEA 1
 #define INICIO_CONTEO_COLUMNA 1
-
+#define INSERTAR_PR(lista) insertarPR(&lista, yytext, linea_actual, &columna_actual, yyleng)
 int linea_actual = INICIO_CONTEO_LINEA, columna_actual = INICIO_CONTEO_COLUMNA;
 
 char primerNoReconocido[8];
@@ -124,52 +121,52 @@ literalCadena \"([^\"\\\n]|\\.)*\"
 
     /* === PALABRAS RESERVADAS: Especificadores de clase de almacenamiento === */
 {pRAlmacenamiento} { 
-    insertarPR(&listaPRAlmacenamiento, yytext, linea_actual, &columna_actual, yyleng);
+    INSERTAR_PR(listaPRAlmacenamiento);
     }
 
     /* === PALABRAS RESERVADAS: Especificadores de tipo === */
 {pREspecificacionTipo} { 
-    insertarPR(&listaPREspecificadorTipo, yytext, linea_actual, &columna_actual, yyleng);
+    INSERTAR_PR(listaPREspecificadorTipo);
 }
 
     /* === PALABRAS RESERVADAS: Calificadores de tipo === */
 {pRClasificacionTipo} { 
-    insertarPR(&listaPRClasificacionTipo, yytext, linea_actual, &columna_actual, yyleng);
+    INSERTAR_PR(listaPRClasificacionTipo);
     }
 
     /* === PALABRAS RESERVADAS: Struct o Union === */
 {pRStructUnion} { 
-    insertarPR(&listaPRStructUnion, yytext, linea_actual, &columna_actual, yyleng);
+    INSERTAR_PR(listaPRStructUnion);
     }
 
     /* === PALABRAS RESERVADAS: Enumeración === */
 {pREnumeracion} { 
-    insertarPR(&listaPREnumeracion, yytext, linea_actual, &columna_actual, yyleng);
+    INSERTAR_PR(listaPREnumeracion);
     }
 
     /* === PALABRAS RESERVADAS: Etiqueta === */
 {pREtiqueta} { 
-    insertarPR(&listaPREtiqueta, yytext, linea_actual, &columna_actual, yyleng);
+    INSERTAR_PR(listaPREtiqueta);
     }
 
     /* === PALABRAS RESERVADAS: Selección === */
 {pRSeleccion} { 
-    insertarPR(&listaPRSeleccion, yytext, linea_actual, &columna_actual, yyleng);
+    INSERTAR_PR(listaPRSeleccion);
     }
 
     /* === PALABRAS RESERVADAS: Iteración === */
 {pRIteracion} { 
-    insertarPR(&listaPRIteracion, yytext, linea_actual, &columna_actual, yyleng);
+    INSERTAR_PR(listaPRIteracion);
     }
 
     /* === PALABRAS RESERVADAS: Salto === */
 {pRSalto} {
-    insertarPR(&listaPRSalto, yytext, linea_actual, &columna_actual, yyleng);
+    INSERTAR_PR(listaPRSalto);
     }
 
     /* === PALABRAS RESERVADAS: Unario === */
 {pRUnario} {
-    insertarPR(&listaPRUnario, yytext, linea_actual, &columna_actual, yyleng);
+    INSERTAR_PR(listaPRUnario);
     }
 
     /* === IDENTIFICADORES === */
