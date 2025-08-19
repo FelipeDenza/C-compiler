@@ -1,0 +1,145 @@
+#include "./headers/gestion_colas.h"
+
+void instanciar_colas(){
+    variables = (Cola *)malloc(sizeof(Cola));
+    funciones = (Cola *)malloc(sizeof(Cola));
+    sentencias = (Cola *)malloc(sizeof(Cola));
+    sintacticas_no_reconocidas = (Cola *)malloc(sizeof(Cola));
+    cadenas_no_reconocidas = (Cola *)malloc(sizeof(Cola));
+
+    if (variables == NULL || funciones == NULL || sentencias == NULL || sintacticas_no_reconocidas == NULL || cadenas_no_reconocidas == NULL){
+        perror("Error al asignar memoria para las colas");
+        exit(EXIT_FAILURE);
+    }
+
+    inicializar_cola(variables, liberar_variable);
+    inicializar_cola(funciones, liberar_funcion);
+    inicializar_cola(sentencias, liberar_sentencia);
+    inicializar_cola(sintacticas_no_reconocidas, liberar_sintactica_no_reconocida);
+    inicializar_cola(cadenas_no_reconocidas, liberar_cadena_no_reconocida);
+}
+
+void inicializar_cola(Cola *cola, void (*destructor)(void *)){
+    cola->primero = NULL;
+    cola->ultimo = NULL;
+    cola->cant = 0;
+    cola->destructor = destructor;
+}
+
+void encolar(Cola *cola, void *dato){
+    Nodo *nuevo = (Nodo *)malloc(sizeof(Nodo));
+    if (nuevo == NULL){
+        perror("Error al asignar memoria para el nuevo nodo");
+        return;
+    }
+    nuevo->dato = dato;
+    nuevo->sig = NULL;
+
+    if (cola->primero == NULL){
+        cola->primero = nuevo;
+    }
+    else{
+        cola->ultimo->sig = nuevo;
+    }
+    cola->ultimo = nuevo;
+    cola->cant++;
+}
+
+void encolar_variable(char *nombre, char *tipo, int linea){
+    Variable *nueva_variable = (Variable *)malloc(sizeof(Variable));
+    if (nueva_variable == NULL){
+        perror("Error al asignar memoria para la nueva variable");
+        return;
+    }
+    nueva_variable->nombre = strdup(nombre);
+    nueva_variable->tipo = strdup(tipo);
+    nueva_variable->linea = linea;
+    encolar(variables, nueva_variable);
+}
+void encolar_funcion(char *nombre, char *tipo, char *parametros, char *retorno, int linea){
+    Funcion *nueva_funcion = (Funcion *)malloc(sizeof(Funcion));
+    if (nueva_funcion == NULL){
+        perror("Error al asignar memoria para la nueva funcion");
+        return;
+    }
+    nueva_funcion->nombre = strdup(nombre);
+    nueva_funcion->tipo = strdup(tipo);
+    nueva_funcion->parametros = strdup(parametros);
+    nueva_funcion->retorno = strdup(retorno);
+    nueva_funcion->linea = linea;
+    encolar(funciones, nueva_funcion);
+}
+void encolar_sentencia(char *tipo, int linea, int columna){
+    Sentencia *nueva_sentencia = (Sentencia *)malloc(sizeof(Sentencia));
+    if (nueva_sentencia == NULL){
+        perror("Error al asignar memoria para la nueva sentencia");
+        return;
+    }
+    nueva_sentencia->tipo = strdup(tipo);
+    nueva_sentencia->linea = linea;
+    nueva_sentencia->columna = columna;
+    encolar(sentencias, nueva_sentencia);
+}
+void encolar_sintactica_no_reconocida(char *cadena, int linea){
+    SintacticaNoReconocida *nueva_sintactica = (SintacticaNoReconocida *)malloc(sizeof(SintacticaNoReconocida));
+    if (nueva_sintactica == NULL){
+        perror("Error al asignar memoria para la nueva sintáctica no reconocida");
+        return;
+    }
+    nueva_sintactica->cadena = strdup(cadena);
+    nueva_sintactica->linea = linea;
+    encolar(sintacticas_no_reconocidas, nueva_sintactica);
+}
+void encolar_cadena_no_reconocida(char *cadena, int linea, int columna){
+    CadenaNoReconocida *nueva_cadena = (CadenaNoReconocida *)malloc(sizeof(CadenaNoReconocida));
+    if (nueva_cadena == NULL){
+        perror("Error al asignar memoria para la nueva cadena no reconocida");
+        return;
+    }
+    nueva_cadena->cadena = strdup(cadena);
+    nueva_cadena->linea = linea;
+    nueva_cadena->columna = columna;
+    encolar(cadenas_no_reconocidas, nueva_cadena);
+}
+
+/*-------- Liberar Memoria --------*/
+void liberar_memoria(){
+    liberar_cola(variables);
+    liberar_cola(funciones);
+    liberar_cola(sentencias);
+    liberar_cola(sintacticas_no_reconocidas);
+    liberar_cola(cadenas_no_reconocidas);
+}
+void liberar_cola(Cola *cola){
+    Nodo *actual = cola->primero;
+    while (actual != NULL){
+        Nodo *temp = actual;
+        actual = actual->sig;
+        cola->destructor(temp->dato);
+    }
+    free(cola);
+}
+void liberar_variable(Variable *var){
+    free(var->nombre);
+    free(var->tipo);
+    free(var);
+}
+void liberar_funcion(Funcion *func){
+    free(func->nombre);
+    free(func->tipo);
+    free(func->parametros);
+    free(func->retorno);
+    free(func);
+}
+void liberar_sentencia(Sentencia *sent){
+    free(sent->tipo);
+    free(sent);
+}
+void liberar_sintactica_no_reconocida(SintacticaNoReconocida *sint){
+    free(sint->cadena);
+    free(sint);
+}
+void liberar_cadena_no_reconocida(CadenaNoReconocida *cad){
+    free(cad->cadena);
+    free(cad);
+}
