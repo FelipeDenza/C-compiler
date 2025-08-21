@@ -25,9 +25,13 @@ void imprimir_reporte(char* destino){
     }
 }
 
-void imprimir_lista(FILE *salida, const char *titulo, Nodo *lista, ImprimirItemFunc imprimirItem) {
+void imprimir_lista(FILE *salida, const char *titulo, Nodo *primer_nodo, ImprimirItemFunc imprimirItem) {
     fprintf(salida, "* %s\n", titulo);
-    Nodo *actual = lista;
+    if (primer_nodo == NULL) {
+        fprintf(salida, "-\n");
+        return;
+    }
+    Nodo *actual = primer_nodo;
     while (actual != NULL) {
         imprimirItem(salida, actual->dato);
         actual = actual->sig;
