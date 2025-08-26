@@ -1,10 +1,13 @@
-
 /* Inicio de la sección de definiciones. Aquí: */
     /* 1. Cualquier texto sangrado o encerrado entre '%{' y '%}' (estos últimos dos sin sangrar en líneas ocupadas únicamente por ellos) se copia íntegramente al archivo de salida del analizador léxico (scanner) generado (*.lex.yy.c) */
         /* De esas formas podemos poner declaraciones y definiciones de C y directivas del preprocesador */
     /* 2. Los comentarios (sólo hay de múltiples líneas) sin sangría también se copian tal cual al archivo de salida del analizador léxico (scanner) generado (*.lex.yy.c) */
-
 %{
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
 
 #include "general.h"
 
@@ -24,7 +27,8 @@
 %x tokenNoReconocido
 
     /* Declaraciones con cada nombre y su definición; se utilizan para simplificar las reglas */
-digito [0-9]
+DIGITO [0-9]
+ID [A-Za-z_][A-Za-z0-9_]*
 
 /* Fin de la sección de definiciones */
 
@@ -36,11 +40,26 @@ digito [0-9]
 
     reinicializarUbicacion();
 
-{digito}+ {
+{DIGITO}+ {
         yylloc.last_column += yyleng;
-        yylval.unsigned_long_type = strtoul(yytext, NULL, 0);
-        return NUM;
+        yylval.numero_entero = strtoul(yytext, NULL, 0);
+        yylval.structTipo.tipo = 1; //entero 
+        return NUMERO_ENTERO; 
     }
+{DIGITO}+ \. {DIGITO}+ {
+        yylloc.last_column += yyleng;
+        yylval.double_type = strtod(yytext, NULL);
+        yylval.structTipo.tipo = 2; //real
+        return NUMERO_REAL;
+    }
+
+{ID} {
+        yylloc.last_column += yyleng;
+        yylval.id = strcpy(yylval.literal_cadena, yytext);
+        return IDENTIFICADOR;
+    }
+
+
 
 "+" { yylloc.last_column += yyleng; return '+'; }
 

@@ -28,11 +28,33 @@ void yyerror(const char*);
 
 	/* Para especificar la colección completa de posibles tipos de datos para los valores semánticos */
 %union {
+        char* litera_cadena;
+        int numero_entero;
 	unsigned long unsigned_long_type;
+        struct yylval_struct{
+          int tipo; -- 1 ENTERO, 2 REAL
+          int valor_entero;
+          float valor_real;
+        } structTipo;
 }
 
         /* */
 %token <unsigned_long_type> NUM
+%token <unsigned_long_type> NUMERO_REAL
+%token <unsigned_long_type> NUMERO_ENTERO
+%token <litera_cadena> IDENTIFICADOR
+%token <litera_cadena> LITERAL_CADENA 
+
+
+%left OR
+%left AND
+%nonassoc '<' '>' LE GE EQ NEQ
+%left '+' '-'
+%left '*' '/'
+%right '^'
+%right UMINUS
+%right '=' ADD_ASSIGN SUB_ASSIGN MUL_ASSIGN DIV_ASSIGN
+%right INCR DECR
 
 	/* */
 %type <unsigned_long_type> exp
@@ -40,7 +62,11 @@ void yyerror(const char*);
 	/* Para especificar el no-terminal de inicio de la gramática (el axioma). Si esto se omitiera, se asumiría que es el no-terminal de la primera regla */
 %start input
 
+
+
 /* Fin de la sección de declaraciones de Bison */
+
+
 
 /* Inicio de la sección de reglas gramaticales */
 %%
@@ -55,14 +81,75 @@ line
         | exp '\n'  { printf ("El resultado de la expresion es: %lu\n", $1); YYACCEPT; } /* la macro 'YYACEPT;' produce que la función yyparse() retorne inmediatamente con valor 0 */
         ;
 
+--Separar en varios exp?
+
+--Ver si usamos validaciones o hacemos difentes exp por enteros/reales
+
 exp
         : NUM             { $$ = $1; }
-        | exp exp '+'     { $$ = $1 + $2; }
-        | exp exp '-'     { $$ = $1 - $2; }
-        | exp exp '*'     { $$ = $1 * $2; }
+        | NUMERO_ENTERO   {$<structTipo>$.tipo=$<structTipo>1.tipo; $<structTipo>$.valor_entero=$<structTipo>1.valor_entero;}
+        | NUMERO_REAL     {$<structTipo>$.tipo=$<structTipo>1.tipo; $<structTipo>$.valor_real=$<structTipo>1.valor_real;}       	
+        | IDENTIFICADOR   { } --implementar
+        | LITERAL_CADENA  { } --implementar
+        | exp '+' exp
+                {
+                if ($<structTipo>1.tipo == $<structTipo>3.tipo) { 
+                        if ($<structTipo>1.tipo == 1) {
+                        $<structTipo>$.valor_entero = $<structTipo>1.valor_entero + $<structTipo>3.valor_entero;
+                        } else {
+                        $<structTipo>$.valor_real = $<structTipo>1.valor_real + $<structTipo>3.valor_real;
+                        }
+                } else {
+                        printf("Los operandos son de distinto tipo \n");
+                }
+                }
+        | exp '-' exp
+           {
+                if($<structTipo>1.tipo == $<structTipo>3.tipo) {
+                        if($<structTipo>1.tipo == 1) {
+                        $<structTipo>$.valor_entero = $<structTipo>1.valor_entero + $<structTipo>3.valor_entero;
+                        } else {
+                        $<structTipo>$.valor_real = $<structTipo>1.valor_real + $<structTipo>3.valor_real;
+                }
+                } else {
+                printf("Los operandos son de distinto tipo \n");
+                }
+          }
+        | exp '*' exp
+          {
+                if($<structTipo>1.tipo == $<structTipo>3.tipo) { 
+                        if($<structTipo>1.tipo == 1) {
+                        $<structTipo>$.valor_entero = $<structTipo>1.valor_entero + $<structTipo>3.valor_entero;
+                } else {
+                    $<structTipo>$.valor_real = $<structTipo>1.valor_real + $<structTipo>3.valor_real;
+                }
+                } else {
+                printf("Los operandos son de distinto tipo \n");
+                }
+        }
         | exp exp '/'     { $$ = $1 / $2; }
         | exp exp '^'     { $$ = pow($1, $2); }
+        | VAR '='  exp    { $$ = $3; $1->value.var = $3; }
+        | VAR '+=' exp    { $1->value.var += $3; $$ = $1->value.var; }
+        | VAR '-=' exp    { $1->value.var -= $3; $$ = $1->value.var; }
+        | VAR '*=' exp    { $1->value.var *= $3; $$ = $1->value.var; }
+        | VAR '/=' exp    { $1->value.var /= $3; $$ = $1->value.var; }
+        | '++' VAR        {$2->value.var +=1; $$ = $2->value.var; }
+        | '--' VAR        {$2->value.var -=1; $$ = $2->value.var; }
+        | VAR '++'        { $$ = $2->value.var; $2->value.var +=1;}
+        | VAR '--'        { $$ = $2->value.var; $2->value.var -=1;} 
+        | exp '<'  exp    { $$ = ($1 < $3) ? 1 : 0; }
+        | exp '>'  exp    { $$ = ($1 > $3) ? 1 : 0; }
+        | exp '<=' exp    { $$ = ($1 <= $3) ? 1 : 0;}
+        | exp '>=' exp    { $$ = ($1 >= $3) ? 1 : 0;}
+        | exp '==' exp    { $$ = ($1 == $3) ? 1 : 0;}
+        | exp AND exp     { $$ = ($1 && $3) ? 1 : 0; }
+        | exp OR exp      { $$ = ($1 || $3) ? 1 : 0; }
         ;
+
+
+
+
 
 %%
 /* Fin de la sección de reglas gramaticales */
