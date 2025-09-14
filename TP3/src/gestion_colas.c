@@ -96,7 +96,7 @@ void encolar_cadena_no_reconocida(char *cadena, int linea, int columna){
         perror("Error al asignar memoria para la nueva cadena no reconocida");
         return;
     }
-    nueva_cadena->cadena = strdup(cadena);
+    nueva_cadena->cadena = cadena;
     nueva_cadena->linea = linea;
     nueva_cadena->columna = columna;
     encolar(cadenas_no_reconocidas, nueva_cadena);

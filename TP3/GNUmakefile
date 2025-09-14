@@ -40,7 +40,6 @@ $(program1)_CFLAGS=
 $(program1)_ASFLAGS=
 # Add here the options to be passed to CC for the linking phase for $(program1)
 $(program1)_LDFLAGS=
-
 # Subdirectory to search for *.h header files.
 #   Alternatively, it can be left empty to use the current directory. By default: $($(program1)_SRCDIR)
 $(program1)_INCLUDEDIR:=$($(program1)_SRCDIR)
@@ -64,7 +63,6 @@ $(sort $(shell $(FIND) $(if $($(program1)_SRCDIR),'$($(program1)_LIBDIR)',.) -ty
 # Adds the produced -L'dir' options to be passed to CC for the linking phase for $(program1)
 $(program1)_LDFLAGS+=$($(program1)_FIND_-L_FLAGS)
 
-##
 
 # Parses the unexpanded canned directives of the MKFWK_FOOTER variable defined by the GNU Make framework
 $(eval $(value MKFWK_FOOTER))

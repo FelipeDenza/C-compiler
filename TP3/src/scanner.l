@@ -2,17 +2,51 @@
     /* 1. Cualquier texto sangrado o encerrado entre '%{' y '%}' (estos últimos dos sin sangrar en líneas ocupadas únicamente por ellos) se copia íntegramente al archivo de salida del analizador léxico (scanner) generado (*.lex.yy.c) */
         /* De esas formas podemos poner declaraciones y definiciones de C y directivas del preprocesador */
     /* 2. Los comentarios (sólo hay de múltiples líneas) sin sangría también se copian tal cual al archivo de salida del analizador léxico (scanner) generado (*.lex.yy.c) */
+
 %{
-
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-
 
 #include "general.h"
 
 /* Es indispensable que incluyamos el archivo de cabecera con las definiciones de YACC (*.tab.h) que se genera a partir del archivo fuente de YACC (*.y) */
 #include "parser.tab.h"
+#include "headers/gestion_colas.h"
+
+#define INICIO_CONTEO_LINEA 1
+#define INICIO_CONTEO_COLUMNA 1
+int linea_actual = INICIO_CONTEO_LINEA, columna_actual = INICIO_CONTEO_COLUMNA;
+
+char primerNoReconocido[8];
+int columna_token_no_reconocido = 0;
+
+// Funciones inline para manejar tokens
+static inline void actualizar_ubicacion() {
+    yylloc.first_line = linea_actual;
+    yylloc.first_column = columna_actual;
+    columna_actual += yyleng;
+}
+
+static inline int token_simple(int token) {
+    actualizar_ubicacion();
+    return token;
+}
+
+static inline int token_entero(int token, int valor) {
+    actualizar_ubicacion();
+    yylval.numero_entero = valor;
+    return token;
+}
+
+static inline int token_real(int token, double valor) {
+    actualizar_ubicacion();
+    yylval.numero_real = valor;
+    return token;
+}
+
+static inline int token_cadena(int token) {
+    actualizar_ubicacion();
+    yylval.literal_cadena = strdup(yytext);
+    return token;
+}
 
 %}
 
@@ -27,8 +61,51 @@
 %x tokenNoReconocido
 
     /* Declaraciones con cada nombre y su definición; se utilizan para simplificar las reglas */
-DIGITO [0-9]
-ID [A-Za-z_][A-Za-z0-9_]*
+digito [0-9]
+digitoNoCero [1-9]
+digitoOctal [0-7]
+digitoHexa [0-9a-fA-F]
+noDigito [_a-zA-Z]
+equis [xX]
+constanteCaracter '(\\.|[^\\'])'
+operadoresPuntuadores [+\-*/%=&|^~!<>?:;,.\(\)\{\}\[\]]
+literalCadena \"([^\"\\\n]|\\.)*\"
+identificador {noDigito}({noDigito}|{digito})*
+
+/* Reservadas */
+
+auto [auto]
+register [register]
+static [static]
+extern [extern]
+typedef [typedef]
+void [void]
+char [char]
+short [short]
+int [int]
+long [long]
+float [float]
+double [double]
+signed [signed]
+unsigned [unsigned]
+const [const]
+volatile [volatile]
+struct [struct]
+union [union]
+enum [enum]
+case [case]
+default [default]
+if [if]
+else [else]
+switch [switch]
+while [while]
+do [do]
+for [for]
+goto [goto]
+continue [continue]
+break [break]
+return [return]
+sizeof [sizeof]
 
 /* Fin de la sección de definiciones */
 
@@ -36,74 +113,143 @@ ID [A-Za-z_][A-Za-z0-9_]*
     /* 1. Cualquier texto sangrado o encerrado entre '%{' y '%}' (estos últimos dos sin sangrar en líneas ocupadas únicamente por ellos) se copia íntegramente al archivo de salida del analizador léxico (scanner) generado (*.lex.yy.c) */
         /* Esto podría utilizarse para declarar variables que son locales a la rutina de análisis léxico y (después de las declaraciones) al código que debe ejecutarse siempre que se entra a la rutina de análisis léxico */
     /* 2. NO pueden hacerse comentarios sin sangría, ya que estos no se copian literalmente al archivo de salida del analizador léxico (scanner) generado (*.lex.yy.c) */
+
 %%
+    /* === CONSTANTES ENTERAS DECIMALES === */
+{digitoNoCero}{digito}*         { return token_entero(CTE_ENTERA, atoi(yytext)); }
+0{digitoOctal}*                 { return token_entero(CTE_ENTERA, strtol(yytext, NULL, 8)); }
+0{equis}{digitoHexa}+           { return token_entero(CTE_ENTERA, strtol(yytext, NULL, 16)); }
 
-    reinicializarUbicacion();
+    /* === CONSTANTES REALES === */
+{digito}+\.{digito}+            { return token_real(CTE_REAL, atof(yytext)); }
 
-{DIGITO}+ {
-        yylloc.last_column += yyleng;
-        yylval.numero_entero = strtoul(yytext, NULL, 0);
-        yylval.structTipo.tipo = 1; //entero 
-        return NUMERO_ENTERO; 
+    /* === CONSTANTES CARACTER === */
+{constanteCaracter}             { return token_cadena(CTE_CARACTER); }
+
+
+    /* === PALABRAS RESERVADAS: Especificadores de clase de almacenamiento === */
+{auto}                          { return token_simple(AUTO); }
+{register}                      { return token_simple(REGISTER); }
+{static}                        { return token_simple(STATIC); }
+{extern}                        { return token_simple(EXTERN); }
+{typedef}                       { return token_simple(TYPEDEF); }
+
+    /* === PALABRAS RESERVADAS: Especificadores de tipo === */
+{void}                          { return token_simple(VOID); }
+{char}                          { return token_simple(CHAR); }
+{short}                         { return token_simple(SHORT); }
+{int}                           { return token_simple(INT); }
+{long}                          { return token_simple(LONG); }
+{float}                         { return token_simple(FLOAT); }
+{double}                        { return token_simple(DOUBLE); }
+{signed}                        { return token_simple(SIGNED); }
+{unsigned}                      { return token_simple(UNSIGNED); }
+
+    /* === PALABRAS RESERVADAS: Calificadores de tipo === */
+{const}                         { return token_simple(CONST); }
+{volatile}                      { return token_simple(VOLATILE); }
+
+    /* === PALABRAS RESERVADAS: Struct o Union === */
+{struct}                        { return token_simple(STRUCT); }
+{union}                         { return token_simple(UNION); }
+
+    /* === PALABRAS RESERVADAS: Enumeración === */
+{enum}                          { return token_simple(ENUM); }
+
+    /* === PALABRAS RESERVADAS: Etiqueta === */
+{case}                          { return token_simple(CASE); }
+{default}                       { return token_simple(DEFAULT); }
+
+    /* === PALABRAS RESERVADAS: Selección === */
+{if}                            { return token_simple(IF); }
+{else}                          { return token_simple(ELSE); }
+{switch}                        { return token_simple(SWITCH); }
+
+    /* === PALABRAS RESERVADAS: Iteración === */
+{while}                         { return token_simple(WHILE); }
+{do}                            { return token_simple(DO); }
+{for}                           { return token_simple(FOR); }
+
+    /* === PALABRAS RESERVADAS: Salto === */
+{goto}                          { return token_simple(GOTO); }
+{continue}                      { return token_simple(CONTINUE); }
+{break}                         { return token_simple(BREAK); }
+{return}                        { return token_simple(RETURN); }
+
+    /* === PALABRAS RESERVADAS: Unario === */
+{sizeof}                        { return token_simple(SIZEOF); }
+
+
+    /* === LITERALES CADENA === */
+{literalCadena}                 { return token_cadena(LITERAL_CADENA); }
+
+    /* === IDENTIFICADORES === */
+{identificador}                 { return token_cadena(IDENTIFICADOR); }
+
+    /* === CARACTERES DE OPERADORES Y PUNTUACIÓN === */
+"++"                            { return token_simple(INC); }
+"--"                            { return token_simple(DEC); }
+"=="                            { return token_simple(EQ); }
+"!="                            { return token_simple(NE); }
+"<="                            { return token_simple(LE); }
+">="                            { return token_simple(GE); }
+"&&"                            { return token_simple(AND); }
+"||"                            { return token_simple(OR); }
+"+="                            { return token_simple(ADD_ASSIGN); }
+"-="                            { return token_simple(SUB_ASSIGN); }
+"*="                            { return token_simple(MUL_ASSIGN); }
+"/="                            { return token_simple(DIV_ASSIGN); }
+
+    /* === OPERADORES SIMPLES === */
+{operadoresPuntuadores}         { return token_simple(yytext[0]); }
+
+    /* === ESPACIOS EN BLANCO === */
+[ \t]+                          { columna_actual += yyleng; }
+\n+                             { linea_actual += yyleng; columna_actual = INICIO_CONTEO_COLUMNA; }
+
+    /* === LISTADO DE CADENAS NO RECONOCIDAS === */
+[^ \t\n] {
+    snprintf(primerNoReconocido, sizeof(primerNoReconocido), "%s", yytext);
+    columna_token_no_reconocido = columna_actual;
+    yylloc.first_line = linea_actual;
+    yylloc.first_column = columna_actual;
+    columna_actual += yyleng;
+    BEGIN(tokenNoReconocido);
+}
+
+$$hol@
+
+<tokenNoReconocido>{ 
+    <<EOF>> {
+        fprintf(stderr, "\n");
+        BEGIN(INITIAL);
     }
-{DIGITO}+ \. {DIGITO}+ {
-        yylloc.last_column += yyleng;
-        yylval.double_type = strtod(yytext, NULL);
-        yylval.structTipo.tipo = 2; //real
-        return NUMERO_REAL;
-    }
-
-{ID} {
-        yylloc.last_column += yyleng;
-        yylval.id = strcpy(yylval.literal_cadena, yytext);
-        return IDENTIFICADOR;
-    }
-
-
-
-"+" { yylloc.last_column += yyleng; return '+'; }
-
-"-" { yylloc.last_column += yyleng; return '-'; }
-
-"*" { yylloc.last_column += yyleng; return '*'; }
-
-"/" { yylloc.last_column += yyleng; return '/'; }
-
-"^" { yylloc.last_column += yyleng; return '^'; }
-
-[ \t]+ { yylloc.first_column = yylloc.last_column += yyleng; }
-
-\n {
-        yylloc.first_line = yylloc.last_line += yyleng;
-        yylloc.first_column = yylloc.last_column = INICIO_CONTEO_COLUMNA;
-        return '\n';
-    }
-
-[^ \t\n] { yylloc.last_column += yyleng; fprintf(stderr, "Flex: %d:%d: Error lexico: token no reconocido: %s", yylloc.first_line, yylloc.first_column, yytext); BEGIN(tokenNoReconocido); }
-<tokenNoReconocido>{
     " "|\t|\n {
+        columna_actual += yyleng;
         yyless(0);
         fprintf(stderr, "\n");
         BEGIN(INITIAL);
     }
     [^ \t\n]+ {
-        yylloc.last_column += yyleng;
-        fprintf(stderr, "%s\n", yytext);
+        char *buffer = (char *)malloc(strlen(primerNoReconocido) + strlen(yytext) + 1);
+        encolar_cadena_no_reconocida(buffer, linea_actual, columna_token_no_reconocido);
+        /*
+        snprintf(buffer, sizeof(buffer), "%s%s", primerNoReconocido, yytext);
+        fprintf(stderr, "Token no reconocido: %s en línea %d, columna %d\n", 
+                buffer, linea_actual, columna_token_no_reconocido);
+        */
+        columna_actual += yyleng;
         BEGIN(INITIAL);
     }
 }
-
-    /* Reglas por defecto de Flex: */
-        /* <*>.|\n { ECHO; } */
-            /* (ECHO; escribe yytext en la salida del escáner: FILE* yyout (variable global a la cual por defecto se le asigna stdout)) */
-        /* <<EOF>> { yyterminate(); } */
-            /* (yyterminate(); hace que la función yylex finalice retornando un 0, indicando un fin-de-entrada (EOF)) */
 
 %%
 /* Fin de la sección de reglas */ 
 
 /* Inicio de la sección de código de usuario, la cual: */
-	/* 1. Se utiliza para rutinas de complemento que llaman al analizador léxico o son llamadas por este; la presencia de esta sección es opcional */
+    /* 1. Se utiliza para rutinas de complemento que llaman al analizador léxico o son llamadas por este; la presencia de esta sección es opcional */
     /* 2. Toda esta sección simplemente se copia íntegramente al archivo de salida del analizador léxico (scanner) generado (*.lex.yy.c) */
+
+/* === FUNCIONES DE USUARIO === */
 
 /* Fin de la sección de código de usuario */
