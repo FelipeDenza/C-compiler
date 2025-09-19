@@ -4,10 +4,6 @@
 #include "headers/reporte.h"
 #include "headers/gestion_colas.h"
 
-//FILE *yyin = NULL;
-
-char *tipo_actual = NULL;
-
 Cola *variables = NULL;
 Cola *funciones = NULL;
 Cola *sentencias = NULL;

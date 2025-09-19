@@ -12,6 +12,10 @@ extern Cola *sentencias;
 extern Cola *sintacticas_no_reconocidas;
 extern Cola *cadenas_no_reconocidas;
 
+static char *tipo_actual = NULL;
+
+extern char *yytext;
+
 // Funciones externas
 extern int yylex(void);
 void yyerror(const char* msg);
@@ -64,6 +68,7 @@ void yyerror(const char* msg);
 // Tipos no terminales
 %type <literal_cadena> tipo_especificador especificador_tipo
 %type <literal_cadena> listaParametros parametro
+%type <literal_cadena> declarador_id
 
 %type <literal_cadena> error
 
@@ -165,8 +170,8 @@ declaracion
 declaracion_variables
     : tipo_especificador lista_declaradores ';' {
         free($1);
-        tipo_actual = NULL;
-    }
+        if (tipo_actual) { free(tipo_actual); tipo_actual = NULL; }
+      }
     ;
 
 declaracion_funcion
@@ -187,68 +192,65 @@ declaracion_funcion
     }
     ;
 
-tipo_especificador
-    : especificador_tipo { $$ = $1; }
-    | UNSIGNED especificador_tipo {
-        $$ = malloc(strlen("unsigned ") + strlen($2) + 1);
-        strcpy($$, "unsigned ");
-        strcat($$, $2);
-        free($2);
-    }
-    | SIGNED especificador_tipo {
-        $$ = malloc(strlen("signed ") + strlen($2) + 1);
-        strcpy($$, "signed ");
-        strcat($$, $2);
-        free($2);
-    }
-    | UNSIGNED {
-        $$ = strdup("unsigned int");
-    }
-    ;
-
 especificador_tipo
-    : VOID { $$ = strdup("void"); }
-    | CHAR { $$ = strdup("char"); }
-    | SHORT { $$ = strdup("short"); }
-    | INT { $$ = strdup("int"); }
-    | LONG { $$ = strdup("long"); }
-    | FLOAT { $$ = strdup("float"); }
+    : VOID   { $$ = strdup("void");   }
+    | CHAR   { $$ = strdup("char");   }
+    | SHORT  { $$ = strdup("short");  }
+    | INT    { $$ = strdup("int");    }
+    | LONG   { $$ = strdup("long");   }
+    | FLOAT  { $$ = strdup("float");  }
     | DOUBLE { $$ = strdup("double"); }
     ;
 
-lista_declaradores
-    : declarador {
-        if (tipo_actual) {
-            /* El declarador ya agregó la variable */
-        }
-    }
-    | lista_declaradores ',' declarador {
-        if (tipo_actual) {
-            /* El declarador ya agregó la variable */
-        }
-    }
+tipo_especificador
+    : especificador_tipo {
+        tipo_actual = strdup($1);
+        $$ = $1;
+      }
+    | UNSIGNED especificador_tipo {
+        $$ = malloc(strlen("unsigned ") + strlen($2) + 1);
+        strcpy($$, "unsigned "); strcat($$, $2);
+        tipo_actual = strdup($$);
+        free($2);
+      }
+    | SIGNED especificador_tipo {
+        $$ = malloc(strlen("signed ") + strlen($2) + 1);
+        strcpy($$, "signed "); strcat($$, $2);
+        tipo_actual = strdup($$);
+        free($2);
+      }
+    | UNSIGNED {
+        $$ = strdup("unsigned int");
+        tipo_actual = strdup($$);
+      }
     ;
 
-declarador
+lista_declaradores
+    : declarador_var
+    | lista_declaradores ',' declarador_var
+    ;
+
+declarador_var
     : IDENTIFICADOR {
-        if (tipo_actual) {
-            encolar_variable($1, tipo_actual, @1.first_line);
-        }
+        if (tipo_actual) encolar_variable($1, tipo_actual, @1.first_line);
         free($1);
-    }
+      }
     | IDENTIFICADOR '=' expresion {
-        if (tipo_actual) {
-            encolar_variable($1, tipo_actual, @1.first_line);
-        }
+        if (tipo_actual) encolar_variable($1, tipo_actual, @1.first_line);
         free($1);
-    }
+      }
+    ;
+
+declarador_id
+    : IDENTIFICADOR           { $$ = $1; }
+    | IDENTIFICADOR '=' expresion { $$ = $1; }
     ;
 
 listaParametros: parametro
     | listaParametros ',' parametro 
 ;
 
-parametro: tipo_especificador declarador
+parametro: tipo_especificador declarador_id
 ;
 
 /* === SENTENCIAS === */
