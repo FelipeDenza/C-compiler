@@ -2,6 +2,9 @@
 
 // imprimir_reporte(NULL) para salida en consola
 // imprimir_reporte("./archivo.txt") para salida en archivo
+
+
+/*  Aca esperaba un path en vez de un FILE*.
 void imprimir_reporte(char* destino){
     FILE *salida;
     if (destino == NULL) {
@@ -13,6 +16,22 @@ void imprimir_reporte(char* destino){
             return;
         }
     }
+
+    imprimir_lista(salida, "Listado de variables declaradas (tipo de dato y numero de linea):", variables->primero, imprimir_variable_item);
+    imprimir_lista(salida, "Listado de funciones declaradas o definidas:", funciones->primero, imprimir_funcion_item);
+    imprimir_lista(salida, "Listado de sentencias indicando tipo, numero de linea y de columna:", sentencias->primero, imprimir_sentencia_item);
+    imprimir_lista(salida, "Listado de estructuras sintacticas no reconocidas:", sintacticas_no_reconocidas->primero, imprimir_sintactica_no_reconocida_item);
+    imprimir_lista(salida, "Listado de cadenas no reconocidas:", cadenas_no_reconocidas->primero, imprimir_cadena_no_reconocida_item);
+
+    if (destino != NULL) {
+        fclose(salida);
+    }
+}
+*/
+
+void imprimir_reporte(FILE *destino){
+    FILE *salida;
+    salida = destino ? destino : stdout;
 
     imprimir_lista(salida, "Listado de variables declaradas (tipo de dato y numero de linea):", variables->primero, imprimir_variable_item);
     imprimir_lista(salida, "Listado de funciones declaradas o definidas:", funciones->primero, imprimir_funcion_item);

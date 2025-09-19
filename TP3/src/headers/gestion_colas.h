@@ -16,10 +16,10 @@ void encolar_cadena_no_reconocida(char *cadena, int linea, int columna);
 /*-------- Liberar Memoria --------*/
 void liberar_memoria();
 void liberar_cola(Cola *cola);
-void liberar_variable(Variable *var);
-void liberar_funcion(Funcion *func);
-void liberar_sentencia(Sentencia *sent);
-void liberar_sintactica_no_reconocida(SintacticaNoReconocida *sint);
-void liberar_cadena_no_reconocida(CadenaNoReconocida *cad);
+void liberar_variable(void *var);
+void liberar_funcion(void *func);
+void liberar_sentencia(void *sent);
+void liberar_sintactica_no_reconocida(void *sint);
+void liberar_cadena_no_reconocida(void *var);
 
 #endif

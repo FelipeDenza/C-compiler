@@ -1,16 +1,20 @@
 %{
+#include "headers/parser.h"
+#include "headers/gestion_colas.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "general.h"
-#include "header/gestion_colas.h"
 
+// Variables globales externas
+extern Cola *variables;
+extern Cola *funciones;
+extern Cola *sentencias;
+extern Cola *sintacticas_no_reconocidas;
+extern Cola *cadenas_no_reconocidas;
+
+// Funciones externas
 extern int yylex(void);
-extern FILE *yyin;
-void yyerror(const char*);
-
-/* Variables para tracking del tipo actual en declaraciones */
-char *tipo_actual = NULL;
+void yyerror(const char* msg);
 %}
 
 %error-verbose
@@ -20,7 +24,7 @@ char *tipo_actual = NULL;
     char* literal_cadena;
     int numero_entero;
     double numero_real;
-    struct ParameterList* params;
+    //struct ParameterList* params;
 }
 
 // Tokens para constantes y literales
@@ -59,7 +63,9 @@ char *tipo_actual = NULL;
 
 // Tipos no terminales
 %type <literal_cadena> tipo_especificador especificador_tipo
-%type <params> lista_parametros declaracion_parametro
+%type <literal_cadena> listaParametros parametro
+
+%type <literal_cadena> error
 
 %start programa
 
@@ -69,7 +75,53 @@ programa
     : /* vacío */
     | programa declaracion_externa
     ;
+/*
+lista_parametros
+    : declaracion_parametro {
+        $$ = crear_lista_parametros();
+        if ($1) {
+            Parameter *param = $1->first;
+            while (param) {
+                Parameter *siguiente = param->next;
+                param->next = NULL;
+                encolar_parametro($$, param);
+                param = siguiente;
+            }
+            free($1);
+        }
+    }
+    | lista_parametros ',' declaracion_parametro {
+        if ($3) {
+            Parameter *param = $3->first;
+            while (param) {
+                Parameter *siguiente = param->next;
+                param->next = NULL;
+                encolar_parametro($1, param);
+                param = siguiente;
+            }
+            free($3);
+        }
+        $$ = $1;
+    }
+    ;
 
+declaracion_parametro
+    : tipo_especificador IDENTIFICADOR {
+        $$ = crear_lista_parametros();
+        Parameter *param = crear_parametro($1, $2);
+        encolar_parametro($$, param);
+        free($1);
+        free($2);
+    }
+    | tipo_especificador {
+        $$ = crear_lista_parametros();
+        Parameter *param = crear_parametro($1, NULL);
+        encolar_parametro($$, param);
+        free($1);
+    }
+    ;
+*/
+    
 declaracion_externa
     : definicion_funcion
     | declaracion
@@ -87,8 +139,8 @@ declaracion_externa
 
 /* === DEFINICIONES DE FUNCIONES === */
 definicion_funcion
-    : tipo_especificador IDENTIFICADOR '(' lista_parametros ')' sentencia_compuesta {
-        encolar_funcion($2, "definicion", $3, $1, @2.first_line);
+    : tipo_especificador IDENTIFICADOR '(' listaParametros ')' sentencia_compuesta {
+        encolar_funcion($2, "definicion", $4, $1, @2.first_line);
         free($1);
         free($2);
     }
@@ -118,8 +170,8 @@ declaracion_variables
     ;
 
 declaracion_funcion
-    : tipo_especificador IDENTIFICADOR '(' lista_parametros ')' ';' {
-        encolar_funcion($2, "declaracion", $3, $1, @2.first_line);
+    : tipo_especificador IDENTIFICADOR '(' listaParametros ')' ';' {
+        encolar_funcion($2, "declaracion", $4, $1, @2.first_line);
         free($1);
         free($2);
     }
@@ -192,50 +244,12 @@ declarador
     }
     ;
 
-lista_parametros
-    : declaracion_parametro {
-        $$ = crear_lista_parametros();
-        if ($1) {
-            Parameter *param = $1->first;
-            while (param) {
-                Parameter *siguiente = param->next;
-                param->next = NULL;
-                encolar_parametro($$, param);
-                param = siguiente;
-            }
-            free($1);
-        }
-    }
-    | lista_parametros ',' declaracion_parametro {
-        if ($3) {
-            Parameter *param = $3->first;
-            while (param) {
-                Parameter *siguiente = param->next;
-                param->next = NULL;
-                encolar_parametro($1, param);
-                param = siguiente;
-            }
-            free($3);
-        }
-        $$ = $1;
-    }
-    ;
+listaParametros: parametro
+    | listaParametros ',' parametro 
+;
 
-declaracion_parametro
-    : tipo_especificador IDENTIFICADOR {
-        $$ = crear_lista_parametros();
-        Parameter *param = crear_parametro($1, $2);
-        encolar_parametro($$, param);
-        free($1);
-        free($2);
-    }
-    | tipo_especificador {
-        $$ = crear_lista_parametros();
-        Parameter *param = crear_parametro($1, NULL);
-        encolar_parametro($$, param);
-        free($1);
-    }
-    ;
+parametro: tipo_especificador declarador
+;
 
 /* === SENTENCIAS === */
 sentencia

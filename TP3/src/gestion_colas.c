@@ -119,27 +119,32 @@ void liberar_cola(Cola *cola){
     }
     free(cola);
 }
-void liberar_variable(Variable *var){
-    free(var->nombre);
-    free(var->tipo);
-    free(var);
+void liberar_variable(void *var){
+    Variable *variable = (Variable *)var;
+    free(variable->nombre);
+    free(variable->tipo);
+    free(variable);
 }
-void liberar_funcion(Funcion *func){
-    free(func->nombre);
-    free(func->tipo);
-    free(func->parametros);
-    free(func->retorno);
-    free(func);
+void liberar_funcion(void *func){
+    Funcion *funcion = (Funcion *)func;
+    free(funcion->nombre);
+    free(funcion->tipo);
+    free(funcion->parametros);
+    free(funcion->retorno);
+    free(funcion);
 }
-void liberar_sentencia(Sentencia *sent){
-    free(sent->tipo);
-    free(sent);
+void liberar_sentencia(void *sent){
+    Sentencia *sentencia = (Sentencia *)sent;
+    free(sentencia->tipo);
+    free(sentencia);
 }
-void liberar_sintactica_no_reconocida(SintacticaNoReconocida *sint){
-    free(sint->cadena);
-    free(sint);
+void liberar_sintactica_no_reconocida(void *sint){
+    SintacticaNoReconocida *sintactica = (SintacticaNoReconocida *)sint;
+    free(sintactica->cadena);
+    free(sintactica);
 }
-void liberar_cadena_no_reconocida(CadenaNoReconocida *cad){
-    free(cad->cadena);
-    free(cad);
+void liberar_cadena_no_reconocida(void *cad){
+    CadenaNoReconocida *cadena = (CadenaNoReconocida *)cad;
+    free(cadena->cadena);
+    free(cadena);
 }

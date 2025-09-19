@@ -1,8 +1,10 @@
-#include "headers/main.h"
+//#include "headers/main.h"
 
 #include "headers/parser.h"
 #include "headers/reporte.h"
 #include "headers/gestion_colas.h"
+
+FILE *yyin = NULL;
 
 Cola *variables = NULL;
 Cola *funciones = NULL;
@@ -47,7 +49,7 @@ int main(int argc, char *argv[]) {
     if (resultado == 0) {
         printf("=================================\n");
         printf("Análisis completado exitosamente.\n");
-        printf("Variables declaradas: %d\n", num_variables);
+        //printf("Variables declaradas: %d\n", num_variables);
         
         imprimir_reporte(NULL); // Imprime el reporte en consola
         if(archivo_salida)

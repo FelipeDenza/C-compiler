@@ -10,6 +10,8 @@
 /* Es indispensable que incluyamos el archivo de cabecera con las definiciones de YACC (*.tab.h) que se genera a partir del archivo fuente de YACC (*.y) */
 #include "parser.tab.h"
 #include "headers/gestion_colas.h"
+#include <stdio.h>
+#include <string.h>
 
 #define INICIO_CONTEO_LINEA 1
 #define INICIO_CONTEO_COLUMNA 1
@@ -72,41 +74,6 @@ operadoresPuntuadores [+\-*/%=&|^~!<>?:;,.\(\)\{\}\[\]]
 literalCadena \"([^\"\\\n]|\\.)*\"
 identificador {noDigito}({noDigito}|{digito})*
 
-/* Reservadas */
-
-auto [auto]
-register [register]
-static [static]
-extern [extern]
-typedef [typedef]
-void [void]
-char [char]
-short [short]
-int [int]
-long [long]
-float [float]
-double [double]
-signed [signed]
-unsigned [unsigned]
-const [const]
-volatile [volatile]
-struct [struct]
-union [union]
-enum [enum]
-case [case]
-default [default]
-if [if]
-else [else]
-switch [switch]
-while [while]
-do [do]
-for [for]
-goto [goto]
-continue [continue]
-break [break]
-return [return]
-sizeof [sizeof]
-
 /* Fin de la sección de definiciones */
 
 /* Inicio de la sección de reglas. Aquí: */
@@ -115,76 +82,58 @@ sizeof [sizeof]
     /* 2. NO pueden hacerse comentarios sin sangría, ya que estos no se copian literalmente al archivo de salida del analizador léxico (scanner) generado (*.lex.yy.c) */
 
 %%
-    /* === CONSTANTES ENTERAS DECIMALES === */
-{digitoNoCero}{digito}*         { return token_entero(CTE_ENTERA, atoi(yytext)); }
-0{digitoOctal}*                 { return token_entero(CTE_ENTERA, strtol(yytext, NULL, 8)); }
-0{equis}{digitoHexa}+           { return token_entero(CTE_ENTERA, strtol(yytext, NULL, 16)); }
-
-    /* === CONSTANTES REALES === */
-{digito}+\.{digito}+            { return token_real(CTE_REAL, atof(yytext)); }
-
-    /* === CONSTANTES CARACTER === */
-{constanteCaracter}             { return token_cadena(CTE_CARACTER); }
-
-
+    
     /* === PALABRAS RESERVADAS: Especificadores de clase de almacenamiento === */
-{auto}                          { return token_simple(AUTO); }
-{register}                      { return token_simple(REGISTER); }
-{static}                        { return token_simple(STATIC); }
-{extern}                        { return token_simple(EXTERN); }
-{typedef}                       { return token_simple(TYPEDEF); }
+"auto"                          { return token_simple(AUTO); }
+"register"                      { return token_simple(REGISTER); }
+"static"                        { return token_simple(STATIC); }
+"extern"                        { return token_simple(EXTERN); }
+"typedef"                       { return token_simple(TYPEDEF); }
 
     /* === PALABRAS RESERVADAS: Especificadores de tipo === */
-{void}                          { return token_simple(VOID); }
-{char}                          { return token_simple(CHAR); }
-{short}                         { return token_simple(SHORT); }
-{int}                           { return token_simple(INT); }
-{long}                          { return token_simple(LONG); }
-{float}                         { return token_simple(FLOAT); }
-{double}                        { return token_simple(DOUBLE); }
-{signed}                        { return token_simple(SIGNED); }
-{unsigned}                      { return token_simple(UNSIGNED); }
+"void"                          { return token_simple(VOID); }
+"char"                          { return token_simple(CHAR); }
+"short"                         { return token_simple(SHORT); }
+"int"                           { return token_simple(INT); }
+"long"                          { return token_simple(LONG); }
+"float"                         { return token_simple(FLOAT); }
+"double"                        { return token_simple(DOUBLE); }
+"signed"                        { return token_simple(SIGNED); }
+"unsigned"                      { return token_simple(UNSIGNED); }
 
     /* === PALABRAS RESERVADAS: Calificadores de tipo === */
-{const}                         { return token_simple(CONST); }
-{volatile}                      { return token_simple(VOLATILE); }
+"const"                         { return token_simple(CONST); }
+"volatile"                      { return token_simple(VOLATILE); }
 
     /* === PALABRAS RESERVADAS: Struct o Union === */
-{struct}                        { return token_simple(STRUCT); }
-{union}                         { return token_simple(UNION); }
+"struct"                        { return token_simple(STRUCT); }
+"union"                         { return token_simple(UNION); }
 
     /* === PALABRAS RESERVADAS: Enumeración === */
-{enum}                          { return token_simple(ENUM); }
+"enum"                          { return token_simple(ENUM); }
 
     /* === PALABRAS RESERVADAS: Etiqueta === */
-{case}                          { return token_simple(CASE); }
-{default}                       { return token_simple(DEFAULT); }
+"case"                          { return token_simple(CASE); }
+"default"                       { return token_simple(DEFAULT); }
 
     /* === PALABRAS RESERVADAS: Selección === */
-{if}                            { return token_simple(IF); }
-{else}                          { return token_simple(ELSE); }
-{switch}                        { return token_simple(SWITCH); }
+"if"                            { return token_simple(IF); }
+"else"                          { return token_simple(ELSE); }
+"switch"                        { return token_simple(SWITCH); }
 
     /* === PALABRAS RESERVADAS: Iteración === */
-{while}                         { return token_simple(WHILE); }
-{do}                            { return token_simple(DO); }
-{for}                           { return token_simple(FOR); }
+"while"                         { return token_simple(WHILE); }
+"do"                            { return token_simple(DO); }
+"for"                           { return token_simple(FOR); }
 
     /* === PALABRAS RESERVADAS: Salto === */
-{goto}                          { return token_simple(GOTO); }
-{continue}                      { return token_simple(CONTINUE); }
-{break}                         { return token_simple(BREAK); }
-{return}                        { return token_simple(RETURN); }
+"goto"                          { return token_simple(GOTO); }
+"continue"                      { return token_simple(CONTINUE); }
+"break"                         { return token_simple(BREAK); }
+"return"                        { return token_simple(RETURN); }
 
     /* === PALABRAS RESERVADAS: Unario === */
-{sizeof}                        { return token_simple(SIZEOF); }
-
-
-    /* === LITERALES CADENA === */
-{literalCadena}                 { return token_cadena(LITERAL_CADENA); }
-
-    /* === IDENTIFICADORES === */
-{identificador}                 { return token_cadena(IDENTIFICADOR); }
+"sizeof"                        { return token_simple(SIZEOF); }
 
     /* === CARACTERES DE OPERADORES Y PUNTUACIÓN === */
 "++"                            { return token_simple(INC); }
@@ -203,6 +152,23 @@ sizeof [sizeof]
     /* === OPERADORES SIMPLES === */
 {operadoresPuntuadores}         { return token_simple(yytext[0]); }
 
+    /* === CONSTANTES CARACTER === */
+{constanteCaracter}             { return token_cadena(CTE_CARACTER); }
+
+    /* === LITERALES CADENA === */
+{literalCadena}                 { return token_cadena(LITERAL_CADENA); }
+
+    /* === IDENTIFICADORES === */
+{identificador}                 { return token_cadena(IDENTIFICADOR); }
+
+    /* === CONSTANTES ENTERAS DECIMALES === */
+{digitoNoCero}{digito}*         { return token_entero(CTE_ENTERA, atoi(yytext)); }
+0{digitoOctal}*                 { return token_entero(CTE_ENTERA, strtol(yytext, NULL, 8)); }
+0{equis}{digitoHexa}+           { return token_entero(CTE_ENTERA, strtol(yytext, NULL, 16)); }
+
+    /* === CONSTANTES REALES === */
+{digito}+\.{digito}+            { return token_real(CTE_REAL, atof(yytext)); }
+
     /* === ESPACIOS EN BLANCO === */
 [ \t]+                          { columna_actual += yyleng; }
 \n+                             { linea_actual += yyleng; columna_actual = INICIO_CONTEO_COLUMNA; }
@@ -216,8 +182,6 @@ sizeof [sizeof]
     columna_actual += yyleng;
     BEGIN(tokenNoReconocido);
 }
-
-$$hol@
 
 <tokenNoReconocido>{ 
     <<EOF>> {
