@@ -35,6 +35,7 @@ void imprimir_reporte(FILE *destino){
 
     imprimir_lista(salida, "Listado de variables declaradas (tipo de dato y numero de linea):", variables->primero, imprimir_variable_item);
     imprimir_lista(salida, "Listado de funciones declaradas o definidas:", funciones->primero, imprimir_funcion_item);
+    ordenar_sentencias(); // Ordena las sentencias antes de imprimir
     imprimir_lista(salida, "Listado de sentencias indicando tipo, numero de linea y de columna:", sentencias->primero, imprimir_sentencia_item);
     imprimir_lista(salida, "Listado de estructuras sintacticas no reconocidas:", sintacticas_no_reconocidas->primero, imprimir_sintactica_no_reconocida_item);
     imprimir_lista(salida, "Listado de cadenas no reconocidas:", cadenas_no_reconocidas->primero, imprimir_cadena_no_reconocida_item);
@@ -81,5 +82,5 @@ void imprimir_sintactica_no_reconocida_item(FILE *salida, void *item) {
 
 void imprimir_cadena_no_reconocida_item(FILE *salida, void *item) {
     CadenaNoReconocida *c = (CadenaNoReconocida*)item;
-    fprintf(salida, "\"%s\": linea %d, columna %d\n", c->cadena, c->linea, c->columna);
+    fprintf(salida, "%s: linea %d, columna %d\n", c->cadena, c->linea, c->columna);
 }

@@ -64,7 +64,7 @@ void encolar_funcion(char *nombre, char *tipo, char *parametros, char *retorno, 
     }
     nueva_funcion->nombre = strdup(nombre);
     nueva_funcion->tipo = strdup(tipo);
-    nueva_funcion->parametros = strdup(parametros);
+    nueva_funcion->parametros = parametros ? strdup(parametros) : "void";
     nueva_funcion->retorno = strdup(retorno);
     nueva_funcion->linea = linea;
     encolar(funciones, nueva_funcion);
@@ -96,10 +96,11 @@ void encolar_cadena_no_reconocida(char *cadena, int linea, int columna){
         perror("Error al asignar memoria para la nueva cadena no reconocida");
         return;
     }
-    nueva_cadena->cadena = cadena;
+    nueva_cadena->cadena = strdup(cadena);
     nueva_cadena->linea = linea;
     nueva_cadena->columna = columna;
     encolar(cadenas_no_reconocidas, nueva_cadena);
+    free(cadena);
 }
 
 /*-------- Liberar Memoria --------*/
@@ -147,4 +148,41 @@ void liberar_cadena_no_reconocida(void *cad){
     CadenaNoReconocida *cadena = (CadenaNoReconocida *)cad;
     free(cadena->cadena);
     free(cadena);
+}
+
+// Ordenar sentencias
+void ordenar_sentencias(){
+    if (sentencias == NULL || sentencias->primero == NULL || sentencias->cant <= 1){
+        return; // No hay nada que ordenar
+    }
+    
+    int intercambio;
+    do {
+        intercambio = 0;
+        Nodo *actual = sentencias->primero;
+        
+        while (actual != NULL && actual->sig != NULL){
+            Sentencia *sent_actual = (Sentencia *)actual->dato;
+            Sentencia *sent_siguiente = (Sentencia *)actual->sig->dato;
+            
+            // Comparar primero por línea, luego por columna
+            int debe_intercambiar = 0;
+            if (sent_actual->linea > sent_siguiente->linea){
+                debe_intercambiar = 1;
+            } else if (sent_actual->linea == sent_siguiente->linea && 
+                      sent_actual->columna > sent_siguiente->columna){
+                debe_intercambiar = 1;
+            }
+            
+            if (debe_intercambiar){
+                // Intercambiar los datos de los nodos
+                void *temp = actual->dato;
+                actual->dato = actual->sig->dato;
+                actual->sig->dato = temp;
+                intercambio = 1;
+            }
+            
+            actual = actual->sig;
+        }
+    } while (intercambio);
 }

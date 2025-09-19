@@ -196,6 +196,8 @@ identificador {noDigito}({noDigito}|{digito})*
     }
     [^ \t\n]+ {
         char *buffer = (char *)malloc(strlen(primerNoReconocido) + strlen(yytext) + 1);
+        strcpy(buffer, primerNoReconocido);
+        strcat(buffer, yytext);
         encolar_cadena_no_reconocida(buffer, linea_actual, columna_token_no_reconocido);
         /*
         snprintf(buffer, sizeof(buffer), "%s%s", primerNoReconocido, yytext);

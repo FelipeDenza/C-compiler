@@ -22,4 +22,7 @@ void liberar_sentencia(void *sent);
 void liberar_sintactica_no_reconocida(void *sint);
 void liberar_cadena_no_reconocida(void *var);
 
+// Ordenar sentencias
+void ordenar_sentencias();
+
 #endif

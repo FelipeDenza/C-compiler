@@ -4,7 +4,9 @@
 #include "headers/reporte.h"
 #include "headers/gestion_colas.h"
 
-FILE *yyin = NULL;
+//FILE *yyin = NULL;
+
+char *tipo_actual = NULL;
 
 Cola *variables = NULL;
 Cola *funciones = NULL;
@@ -37,9 +39,6 @@ int main(int argc, char *argv[]) {
         }
     }
     
-    printf("Analizando archivo: %s\n", argv[1]);
-    printf("=================================\n");
-    
     // Inicializar colas es necesario
     instanciar_colas();
     
@@ -47,18 +46,11 @@ int main(int argc, char *argv[]) {
     int resultado = yyparse();
     
     if (resultado == 0) {
-        printf("=================================\n");
-        printf("Análisis completado exitosamente.\n");
         //printf("Variables declaradas: %d\n", num_variables);
         
         imprimir_reporte(NULL); // Imprime el reporte en consola
         if(archivo_salida)
         imprimir_reporte(archivo_salida); // Imprime el reporte en el archivo de salida
-    
-    
-    } else {
-        printf("=================================\n");
-        printf("Se encontraron errores en el análisis.\n");
     }
 
     

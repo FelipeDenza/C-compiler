@@ -14,6 +14,6 @@ void yyerror(const char*);
 int yyparse(void);
 
 /* Variables para tracking del tipo actual en declaraciones */
-char *tipo_actual = NULL;
+extern char *tipo_actual;
 
 #endif
