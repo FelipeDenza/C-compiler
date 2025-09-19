@@ -15,6 +15,7 @@ extern Cola *cadenas_no_reconocidas;
 static char *tipo_actual = NULL;
 
 extern char *yytext;
+extern char *cadena_actual;
 
 // Funciones externas
 extern int yylex(void);
@@ -53,6 +54,8 @@ void yyerror(const char* msg);
 %token INC DEC EQ NE LE GE AND OR
 %token ADD_ASSIGN SUB_ASSIGN MUL_ASSIGN DIV_ASSIGN
 
+%token ENTER
+
 // Precedencias (de menor a mayor)
 %right '=' ADD_ASSIGN SUB_ASSIGN MUL_ASSIGN DIV_ASSIGN
 %left OR
@@ -86,16 +89,15 @@ declaracion_externa
     : definicion_funcion
     | declaracion
     | error ';' {
-        encolar_sintactica_no_reconocida($1, @1.first_line);
-        /* encolar_sintactica_no_reconocida("Declaración externa inválida", "", @1.first_line, @1.first_column); */
-        yyerrok;
+      encolar_sintactica_no_reconocida(cadena_actual ? strdup(cadena_actual) : strdup(""), @1.first_line);
+      if (cadena_actual) { free(cadena_actual); cadena_actual = NULL; }
+      yyerrok;
     }
     | error '\n' {
-        encolar_sintactica_no_reconocida($1, @1.first_line);
-        /* encolar_sintactica_no_reconocida("Declaración externa inválida", "", @1.first_line, @1.first_column); */
-        yyerrok;
+      encolar_sintactica_no_reconocida(cadena_actual ? strdup(cadena_actual) : strdup(""), @1.first_line);
+      if (cadena_actual) { free(cadena_actual); cadena_actual = NULL; }
+      yyerrok;
     }
-    ;
 
 /* === DEFINICIONES DE FUNCIONES === */
 definicion_funcion
@@ -233,10 +235,10 @@ sentencia
     | sentencia_salto
     | declaracion
     | error ';' {
-        encolar_sintactica_no_reconocida($1, @1.first_line);
-        /* encolar_sintactica_no_reconocida("Sentencia inválida", "", @1.first_line, @1.first_column); */
-        yyerrok;
-    }
+          encolar_sintactica_no_reconocida(cadena_actual ? strdup(cadena_actual) : strdup(""), @1.first_line);
+          if (cadena_actual) { free(cadena_actual); cadena_actual = NULL; }
+          yyerrok;
+      }
     ;
 
 sentencia_expresion

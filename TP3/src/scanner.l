@@ -20,6 +20,24 @@ int linea_actual = INICIO_CONTEO_LINEA, columna_actual = INICIO_CONTEO_COLUMNA;
 char primerNoReconocido[8];
 int columna_token_no_reconocido = 0;
 
+char *cadena_actual = NULL;
+
+void concatenar_regla_actual(const char *str){
+    const char *frag = (str && *str) ? str : yytext;
+
+    if (cadena_actual == NULL) {
+        cadena_actual = strdup(frag);
+    } else {
+        size_t n = strlen(cadena_actual) + strlen(frag) + 1;
+        char *nueva_cadena = (char *)malloc(n);
+        strcpy(nueva_cadena, cadena_actual);
+        strcat(nueva_cadena, frag);
+        free(cadena_actual);
+        cadena_actual = nueva_cadena;
+    }
+}
+
+
 // Funciones inline para manejar tokens
 static inline void actualizar_ubicacion() {
     yylloc.first_line = linea_actual;
@@ -29,24 +47,28 @@ static inline void actualizar_ubicacion() {
 
 static inline int token_simple(int token) {
     actualizar_ubicacion();
+    concatenar_regla_actual(NULL);
     return token;
 }
 
 static inline int token_entero(int token, int valor) {
     actualizar_ubicacion();
     yylval.numero_entero = valor;
+    concatenar_regla_actual(NULL);
     return token;
 }
 
 static inline int token_real(int token, double valor) {
     actualizar_ubicacion();
     yylval.numero_real = valor;
+    concatenar_regla_actual(NULL);
     return token;
 }
 
 static inline int token_cadena(int token) {
     actualizar_ubicacion();
     yylval.literal_cadena = strdup(yytext);
+    concatenar_regla_actual(NULL);
     return token;
 }
 
@@ -170,8 +192,9 @@ identificador {noDigito}({noDigito}|{digito})*
 {digito}+\.{digito}+            { return token_real(CTE_REAL, atof(yytext)); }
 
     /* === ESPACIOS EN BLANCO === */
-[ \t]+                          { columna_actual += yyleng; }
-\n+                             { linea_actual += yyleng; columna_actual = INICIO_CONTEO_COLUMNA; }
+[ \t]+                          { if (cadena_actual) {for(int i = 0; i < yyleng; i++) { concatenar_regla_actual(" "); } } columna_actual += yyleng; }
+\r?\n                           { linea_actual += yyleng; columna_actual = INICIO_CONTEO_COLUMNA; if (cadena_actual) { free(cadena_actual); cadena_actual = NULL; } } 
+
 
     /* === LISTADO DE CADENAS NO RECONOCIDAS === */
 [^ \t\n] {
