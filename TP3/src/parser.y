@@ -80,52 +80,7 @@ programa
     : /* vacío */
     | programa declaracion_externa
     ;
-/*
-lista_parametros
-    : declaracion_parametro {
-        $$ = crear_lista_parametros();
-        if ($1) {
-            Parameter *param = $1->first;
-            while (param) {
-                Parameter *siguiente = param->next;
-                param->next = NULL;
-                encolar_parametro($$, param);
-                param = siguiente;
-            }
-            free($1);
-        }
-    }
-    | lista_parametros ',' declaracion_parametro {
-        if ($3) {
-            Parameter *param = $3->first;
-            while (param) {
-                Parameter *siguiente = param->next;
-                param->next = NULL;
-                encolar_parametro($1, param);
-                param = siguiente;
-            }
-            free($3);
-        }
-        $$ = $1;
-    }
-    ;
-
-declaracion_parametro
-    : tipo_especificador IDENTIFICADOR {
-        $$ = crear_lista_parametros();
-        Parameter *param = crear_parametro($1, $2);
-        encolar_parametro($$, param);
-        free($1);
-        free($2);
-    }
-    | tipo_especificador {
-        $$ = crear_lista_parametros();
-        Parameter *param = crear_parametro($1, NULL);
-        encolar_parametro($$, param);
-        free($1);
-    }
-    ;
-*/
+    
     
 declaracion_externa
     : definicion_funcion
@@ -246,12 +201,27 @@ declarador_id
     | IDENTIFICADOR '=' expresion { $$ = $1; }
     ;
 
-listaParametros: parametro
-    | listaParametros ',' parametro 
-;
+parametro
+    : tipo_especificador declarador_id {
+        size_t n = strlen($1) + 1 + strlen($2) + 1; 
+        $$ = (char*)malloc(n);
+        snprintf($$, n, "%s %s", $1, $2);
+        free($1);
+        free($2);
+      }
+    ;
 
-parametro: tipo_especificador declarador_id
-;
+listaParametros
+    : parametro                         { $$ = $1; }
+    | listaParametros ',' parametro     {
+        size_t n = strlen($1) + 2 + strlen($3) + 1; 
+        $$ = (char*)malloc(n);
+        snprintf($$, n, "%s, %s", $1, $3);
+        free($1);
+        free($3);
+      }
+    ;
+
 
 /* === SENTENCIAS === */
 sentencia
