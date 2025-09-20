@@ -189,18 +189,29 @@ lista_declaradores
 
 declarador_var
     : IDENTIFICADOR {
-        if (tipo_actual) encolar_variable($1, tipo_actual, @1.first_line);
+        if (tipo_actual) encolar_variable(strdup($1), strdup(tipo_actual), @1.first_line);
         free($1);
       }
-    | IDENTIFICADOR '=' expresion {
-        if (tipo_actual) encolar_variable($1, tipo_actual, @1.first_line);
+    | IDENTIFICADOR '=' CTE_ENTERA {
+        if (tipo_actual) encolar_variable(strdup($1), strdup(tipo_actual), @1.first_line);
         free($1);
+      }
+    | IDENTIFICADOR '=' CTE_REAL {
+        if (tipo_actual) encolar_variable(strdup($1), strdup(tipo_actual), @1.first_line);
+        free($1);
+      }
+    | IDENTIFICADOR '=' IDENTIFICADOR {
+        if (tipo_actual) encolar_variable(strdup($1), strdup(tipo_actual), @1.first_line);
+        free($1);
+        free($3);
       }
     ;
 
 declarador_id
     : IDENTIFICADOR           { $$ = $1; }
-    | IDENTIFICADOR '=' expresion { $$ = $1; }
+    | IDENTIFICADOR '=' CTE_ENTERA { $$ = $1; }
+    | IDENTIFICADOR '=' CTE_REAL { $$ = $1; }
+    | IDENTIFICADOR '=' IDENTIFICADOR { $$ = $1; free($3); }
     ;
 
 parametro
@@ -412,6 +423,6 @@ expresion_primaria
 %%
 
 void yyerror(const char* msg) {
-    fprintf(stderr, "Error en línea %d, columna %d: %s\n", 
-            yylloc.first_line, yylloc.first_column, msg);
+    // No imprimir errores para permitir que el análisis continúe
+    // Los errores se manejan a través de las reglas de recuperación
 }

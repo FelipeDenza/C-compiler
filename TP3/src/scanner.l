@@ -184,9 +184,10 @@ identificador {noDigito}({noDigito}|{digito})*
 {identificador}                 { return token_cadena(IDENTIFICADOR); }
 
     /* === CONSTANTES ENTERAS DECIMALES === */
-{digitoNoCero}{digito}*         { return token_entero(CTE_ENTERA, atoi(yytext)); }
-0{digitoOctal}*                 { return token_entero(CTE_ENTERA, strtol(yytext, NULL, 8)); }
 0{equis}{digitoHexa}+           { return token_entero(CTE_ENTERA, strtol(yytext, NULL, 16)); }
+0{digitoOctal}+                 { return token_entero(CTE_ENTERA, strtol(yytext, NULL, 8)); }
+{digitoNoCero}{digito}*         { return token_entero(CTE_ENTERA, atoi(yytext)); }
+0                               { return token_entero(CTE_ENTERA, 0); }
 
     /* === CONSTANTES REALES === */
 {digito}+\.{digito}+            { return token_real(CTE_REAL, atof(yytext)); }
