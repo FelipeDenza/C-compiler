@@ -9,7 +9,7 @@
 
 /* Es indispensable que incluyamos el archivo de cabecera con las definiciones de YACC (*.tab.h) que se genera a partir del archivo fuente de YACC (*.y) */
 #include "parser.tab.h"
-#include "headers/gestion_colas.h"
+#include "../headers/gestion_colas.h"
 #include <stdio.h>
 #include <string.h>
 
