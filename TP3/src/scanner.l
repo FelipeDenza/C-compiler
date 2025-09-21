@@ -5,7 +5,7 @@
 
 %{
 
-#include "headers/general.h"
+#include "../headers/general.h"
 
 /* Es indispensable que incluyamos el archivo de cabecera con las definiciones de YACC (*.tab.h) que se genera a partir del archivo fuente de YACC (*.y) */
 #include "parser.tab.h"
