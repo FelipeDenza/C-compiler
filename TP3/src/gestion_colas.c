@@ -64,7 +64,7 @@ void encolar_funcion(char *nombre, char *tipo, char *parametros, char *retorno, 
     }
     nueva_funcion->nombre = strdup(nombre);
     nueva_funcion->tipo = strdup(tipo);
-    nueva_funcion->parametros = parametros ? strdup(parametros) : "void";
+    nueva_funcion->parametros = strdup(parametros ? parametros : "void");
     nueva_funcion->retorno = strdup(retorno);
     nueva_funcion->linea = linea;
     encolar(funciones, nueva_funcion);
