@@ -54,19 +54,8 @@ void yyerror(const char* msg);
 %token INC DEC EQ NE LE GE AND OR
 %token ADD_ASSIGN SUB_ASSIGN MUL_ASSIGN DIV_ASSIGN
 
-%token ENTER
-
-// Precedencias (de menor a mayor)
-%right '=' ADD_ASSIGN SUB_ASSIGN MUL_ASSIGN DIV_ASSIGN
-%left OR
-%left AND
-%left EQ NE
-%left '<' '>' LE GE
-%left '+' '-'
-%left '*' '/' '%'
-%right UMINUS '!' '~'
-%right INC DEC
-%left '(' ')' '[' ']'
+// Precedencias
+%right UMINUS
 
 // Tipos no terminales
 %type <literal_cadena> tipo_especificador especificador_tipo
@@ -80,7 +69,7 @@ void yyerror(const char* msg);
 %%
 
 programa
-    : /* vacío */
+    : /*Vacio*/
     | programa declaracion_externa
     ;
     
@@ -322,7 +311,7 @@ sentencia_salto
     ;
 
 expresion_opt
-    : /* vacío */
+    : /*Vacio*/
     | expresion
     ;
 
