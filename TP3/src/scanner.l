@@ -17,7 +17,7 @@
 #define INICIO_CONTEO_COLUMNA 1
 int linea_actual = INICIO_CONTEO_LINEA, columna_actual = INICIO_CONTEO_COLUMNA;
 
-char primerNoReconocido[8];
+char *primerNoReconocido = NULL;
 int columna_token_no_reconocido = 0;
 
 char *cadena_actual = NULL;
@@ -198,7 +198,10 @@ identificador {noDigito}({noDigito}|{digito})*
 
     /* === LISTADO DE CADENAS NO RECONOCIDAS === */
 [^ \t\n] {
-    snprintf(primerNoReconocido, sizeof(primerNoReconocido), "%s", yytext);
+    if (primerNoReconocido) {
+        free(primerNoReconocido);
+    }
+    primerNoReconocido = strdup(yytext);
     columna_token_no_reconocido = columna_actual;
     yylloc.first_line = linea_actual;
     yylloc.first_column = columna_actual;
@@ -206,24 +209,38 @@ identificador {noDigito}({noDigito}|{digito})*
     BEGIN(tokenNoReconocido);
 }
 
-<tokenNoReconocido>{ 
-    <<EOF>> {
-        fprintf(stderr, "\n");
+<tokenNoReconocido>{
+    [ \t] {
+        encolar_cadena_no_reconocida(primerNoReconocido ? primerNoReconocido : strdup(""), yylloc.first_line, columna_token_no_reconocido);
+        primerNoReconocido = NULL;      
         BEGIN(INITIAL);
+        yyless(0);                   
     }
-    " "|\t|\n {
-        columna_actual += yyleng;
-        yyless(0);
-        fprintf(stderr, "\n");
+
+    \r?\n {
+        encolar_cadena_no_reconocida(primerNoReconocido ? primerNoReconocido : strdup(""), yylloc.first_line, columna_token_no_reconocido);
+        primerNoReconocido = NULL;
         BEGIN(INITIAL);
+        yyless(0);                      
     }
+
     [^ \t\n]+ {
-        char *buffer = (char *)malloc(strlen(primerNoReconocido) + strlen(yytext) + 1);
-        strcpy(buffer, primerNoReconocido);
-        strcat(buffer, yytext);
-        encolar_cadena_no_reconocida(buffer, linea_actual, columna_token_no_reconocido);
+        size_t tamanio_pnr = primerNoReconocido ? strlen(primerNoReconocido) : 0;
+        char *buffer = (char*)malloc(tamanio_pnr + yyleng + 1);
+        if (tamanio_pnr) { memcpy(buffer, primerNoReconocido, tamanio_pnr); free(primerNoReconocido); }
+        memcpy(buffer + tamanio_pnr, yytext, yyleng);
+        buffer[tamanio_pnr + yyleng] = '\0';
+        primerNoReconocido = buffer;
         columna_actual += yyleng;
+    }
+
+    <<EOF>> {
+        if (primerNoReconocido) {
+            encolar_cadena_no_reconocida(primerNoReconocido, yylloc.first_line, columna_token_no_reconocido);
+            primerNoReconocido = NULL;
+        }
         BEGIN(INITIAL);
+        return 0;
     }
 }
 
