@@ -4,8 +4,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "headers/general.h"
-#include "headers/gestion_colas.h"
+#include "general.h"
+#include "gestion_colas.h"
 
 /*-------- Declaración de funciones de bison --------*/
 extern int yylex(void);
