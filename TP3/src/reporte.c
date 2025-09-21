@@ -1,4 +1,5 @@
 #include "./headers/reporte.h"
+#include "headers/gestion_colas.h"
 
 void imprimir_reporte(FILE *destino){
     FILE *salida;
