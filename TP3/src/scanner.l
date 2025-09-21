@@ -5,7 +5,7 @@
 
 %{
 
-#include "general.h"
+#include "headers/general.h"
 
 /* Es indispensable que incluyamos el archivo de cabecera con las definiciones de YACC (*.tab.h) que se genera a partir del archivo fuente de YACC (*.y) */
 #include "parser.tab.h"
@@ -36,7 +36,6 @@ void concatenar_regla_actual(const char *str){
         cadena_actual = nueva_cadena;
     }
 }
-
 
 // Funciones inline para manejar tokens
 static inline void actualizar_ubicacion() {
@@ -85,6 +84,7 @@ static inline int token_cadena(int token) {
 %x tokenNoReconocido
 
     /* Declaraciones con cada nombre y su definición; se utilizan para simplificar las reglas */
+
 digito [0-9]
 digitoNoCero [1-9]
 digitoOctal [0-7]
@@ -196,7 +196,6 @@ identificador {noDigito}({noDigito}|{digito})*
 [ \t]+                          { if (cadena_actual) {for(int i = 0; i < yyleng; i++) { concatenar_regla_actual(" "); } } columna_actual += yyleng; }
 \r?\n                           { linea_actual += yyleng; columna_actual = INICIO_CONTEO_COLUMNA; if (cadena_actual) { free(cadena_actual); cadena_actual = NULL; } } 
 
-
     /* === LISTADO DE CADENAS NO RECONOCIDAS === */
 [^ \t\n] {
     snprintf(primerNoReconocido, sizeof(primerNoReconocido), "%s", yytext);
@@ -223,11 +222,6 @@ identificador {noDigito}({noDigito}|{digito})*
         strcpy(buffer, primerNoReconocido);
         strcat(buffer, yytext);
         encolar_cadena_no_reconocida(buffer, linea_actual, columna_token_no_reconocido);
-        /*
-        snprintf(buffer, sizeof(buffer), "%s%s", primerNoReconocido, yytext);
-        fprintf(stderr, "Token no reconocido: %s en línea %d, columna %d\n", 
-                buffer, linea_actual, columna_token_no_reconocido);
-        */
         columna_actual += yyleng;
         BEGIN(INITIAL);
     }

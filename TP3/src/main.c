@@ -38,10 +38,10 @@ int main(int argc, char *argv[]) {
         }
     }
     
-    // Parsear el archivo - SIEMPRE continúa aunque haya errores
+    // Parsear el archivo
     int resultado = yyparse();
     
-    // IMPORTANTE: Siempre generar el reporte, incluso si hay errores
+    // Generar el reporte
     if (archivo_salida) {
         imprimir_reporte(archivo_salida);
     } else {
@@ -53,6 +53,5 @@ int main(int argc, char *argv[]) {
     if (yyin) fclose(yyin);
     if (archivo_salida) fclose(archivo_salida);
     
-    // IMPORTANTE: Siempre retornar 0 para que el test no falle
     return 0;
 }

@@ -14,8 +14,6 @@ typedef struct YYLTYPE
   int last_column;
 } YYLTYPE;
 
-
-
 #define INICIO_CONTEO_LINEA 1
 #define INICIO_CONTEO_COLUMNA 1
 
