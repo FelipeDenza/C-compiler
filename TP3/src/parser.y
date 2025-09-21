@@ -1,6 +1,6 @@
 %{
-#include "headers/parser.h"
-#include "headers/gestion_colas.h"
+#include "../headers/parser.h"
+#include "../headers/gestion_colas.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
