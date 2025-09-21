@@ -9,10 +9,12 @@ Cola *sintacticas_no_reconocidas = NULL;
 Cola *cadenas_no_reconocidas = NULL;
 
 int main(int argc, char *argv[]) {
+    // Inicializar colas es necesario - PRIMERO
+    instanciar_colas();
     
     // Siempre esperamos un archivo de entrada, sino cierra con error 1
     if (argc < 2){
-        fprintf(stderr, "Error: No se a ingresado un archivo de entrada\n");
+        fprintf(stderr, "Error: No se ha ingresado un archivo de entrada\n");
         return 1;
     }    
     
@@ -31,20 +33,20 @@ int main(int argc, char *argv[]) {
         if (archivo_salida == NULL) {
             fprintf(stderr, "Error: No se puede abrir el archivo de salida '%s'\n", argv[2]);
             perror("fopen");
-            if (argc >= 2) fclose(yyin);
+            fclose(yyin);
             return 1;
         }
     }
-
-    // Instanciar las colas es necesario
-    instanciar_colas();
     
     // Parsear el archivo - SIEMPRE continúa aunque haya errores
     int resultado = yyparse();
     
-    imprimir_reporte(NULL); // Imprimir en Consola
-    if (archivo_salida)     // Si hay archivo de salida, imprimir en el
+    // IMPORTANTE: Siempre generar el reporte, incluso si hay errores
+    if (archivo_salida) {
         imprimir_reporte(archivo_salida);
+    } else {
+        imprimir_reporte(stdout);
+    }
     
     // Liberar memoria y cerrar los archivos si existen
     liberar_memoria();
