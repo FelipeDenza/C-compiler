@@ -1,97 +1,393 @@
-/* Calculadora de notación polaca inversa */
-
-/* Inicio de la seccion de prólogo (declaraciones y definiciones de C y directivas del preprocesador) */
 %{
 #include <stdio.h>
-#include <math.h>
-
+#include <stdlib.h>
+#include <string.h>
 #include "general.h"
+#include "headers/struct.h"
+#include "headers/gestion_memoria.h"
 
-	/* Declaración de la funcion yylex del analizador léxico, necesaria para que la funcion yyparse del analizador sintáctico pueda invocarla cada vez que solicite un nuevo token */
 extern int yylex(void);
-	/* Declaracion de la función yyerror para reportar errores, necesaria para que la función yyparse del analizador sintáctico pueda invocarla para reportar un error */
 void yyerror(const char*);
+
+// Variables para tracking de contexto
+static unsigned int scope_actual = SCOPE_GLOBAL;
+static TipoDeDato tipo_actual;
 %}
-/* Fin de la sección de prólogo (declaraciones y definiciones de C y directivas del preprocesador) */
 
-/* Inicio de la sección de declaraciones de Bison */
-
-	/* Para requerir una versión mínima de Bison para procesar la gramática */
-/* %require "2.4.1" */
-
-	/* Para requirle a Bison que describa más detalladamente los mensajes de error al invocar a yyerror */
 %error-verbose
-	/* Nota: esta directiva (escrita de esta manera) quedó obsoleta a partir de Bison v3.0, siendo reemplazada por la directiva: %define parse.error verbose */
-
-	/* Para activar el seguimiento de las ubicaciones de los tokens (número de linea, número de columna) */
 %locations
 
-	/* Para especificar la colección completa de posibles tipos de datos para los valores semánticos */
 %union {
-	unsigned long unsigned_long_type;
+    char *cadena;
+    int entero;
+    double real;
+    TipoDeDato tipo_dato;
+    Lista *lista;
+    struct {
+        TipoDeDato tipo;
+        char *nombre;
+        int es_puntero;
+    } declarador_info;
 }
 
-        /* */
-%token <unsigned_long_type> NUM
+/* Tokens - Literales y constantes */
+%token <entero> CTE_ENTERA
+%token <real> CTE_REAL
+%token <cadena> CTE_CARACTER LITERAL_CADENA IDENTIFICADOR
 
-	/* */
-%type <unsigned_long_type> exp
+/* Tokens - Palabras reservadas (tipos) */
+%token INT DOUBLE CHAR FLOAT VOID
+%token SIGNED UNSIGNED SHORT LONG
+%token CONST VOLATILE
+%token STRUCT UNION ENUM TYPEDEF
+%token AUTO REGISTER STATIC EXTERN
 
-	/* Para especificar el no-terminal de inicio de la gramática (el axioma). Si esto se omitiera, se asumiría que es el no-terminal de la primera regla */
-%start input
+/* Tokens - Palabras reservadas (control) */
+%token IF ELSE SWITCH CASE DEFAULT
+%token WHILE DO FOR
+%token GOTO CONTINUE BREAK RETURN
+%token SIZEOF
 
-/* Fin de la sección de declaraciones de Bison */
+/* Tokens - Operadores */
+%token INC DEC EQ NE LE GE AND OR
+%token ADD_ASSIGN SUB_ASSIGN MUL_ASSIGN DIV_ASSIGN MOD_ASSIGN
 
-/* Inicio de la sección de reglas gramaticales */
+/* Tipos no terminales */
+%type <tipo_dato> especificador_tipo tipo_base modificadores_tipo
+%type <declarador_info> declarador declarador_directo
+%type <lista> lista_parametros lista_declaradores
+%type <cadena> identificador_opt
+
+%start programa
+
 %%
 
-input
-        : /* intencionalmente se deja el resto de esta línea vacía: es la producción nula */
-        | input line
-        ;
+programa
+    : lista_declaraciones_externas
+    | /* vacío */
+    ;
 
-line
-        : '\n'
-        | exp '\n'  { printf ("El resultado de la expresion es: %lu\n", $1); YYACCEPT; } /* la macro 'YYACEPT;' produce que la función yyparse() retorne inmediatamente con valor 0 */
-        ;
+lista_declaraciones_externas
+    : declaracion_externa
+    | lista_declaraciones_externas declaracion_externa
+    ;
 
-exp
-        : NUM             { $$ = $1; }
-        | exp exp '+'     { $$ = $1 + $2; }
-        | exp exp '-'     { $$ = $1 - $2; }
-        | exp exp '*'     { $$ = $1 * $2; }
-        | exp exp '/'     { $$ = $1 / $2; }
-        | exp exp '^'     { $$ = pow($1, $2); }
-        ;
+declaracion_externa
+    : definicion_funcion
+    | declaracion
+    | error ';' { yyerrok; }
+    ;
+
+/* ===== DEFINICIONES DE FUNCIONES ===== */
+
+definicion_funcion
+    : especificador_tipo declarador {
+        tipo_actual = $1;
+        // Aquí registraremos la función
+      } cuerpo_funcion
+    ;
+
+cuerpo_funcion
+    : '{' { scope_actual++; } lista_sentencias_opt '}' { scope_actual--; }
+    ;
+
+lista_sentencias_opt
+    : lista_sentencias
+    | /* vacío */
+    ;
+
+lista_sentencias
+    : sentencia
+    | lista_sentencias sentencia
+    ;
+
+/* ===== DECLARACIONES ===== */
+
+declaracion
+    : especificador_tipo lista_declaradores ';' {
+        tipo_actual = $1;
+      }
+    | especificador_tipo ';'
+    ;
+
+lista_declaradores
+    : declarador {
+        // Registrar variable
+        registrar_variable(tipo_actual, $1.nombre, scope_actual, 
+                         $1.es_puntero ? POR_REFERENCIA : POR_VALOR,
+                         @1.first_line, @1.first_column);
+        free($1.nombre);
+      }
+    | lista_declaradores ',' declarador {
+        registrar_variable(tipo_actual, $3.nombre, scope_actual,
+                         $3.es_puntero ? POR_REFERENCIA : POR_VALOR,
+                         @3.first_line, @3.first_column);
+        free($3.nombre);
+      }
+    ;
+
+/* ===== ESPECIFICADORES DE TIPO ===== */
+
+especificador_tipo
+    : tipo_base
+    | modificadores_tipo tipo_base {
+        $$ = $2;
+        $$.esUnsigned = $1.esUnsigned;
+        $$.esConst = $1.esConst;
+        $$.esShort = $1.esShort;
+        $$.esLong = $1.esLong;
+      }
+    | tipo_base modificadores_tipo {
+        $$ = $1;
+        $$.esUnsigned = $2.esUnsigned;
+        $$.esConst = $2.esConst;
+        $$.esShort = $2.esShort;
+        $$.esLong = $2.esLong;
+      }
+    ;
+
+tipo_base
+    : VOID   { $$ = generar_tipo_de_dato(TIPO_VOID, 0, 0, 0, 0, 0); }
+    | CHAR   { $$ = generar_tipo_de_dato(TIPO_CHAR, 0, 0, 0, 0, 0); }
+    | INT    { $$ = generar_tipo_de_dato(TIPO_INT, 0, 0, 0, 0, 0); }
+    | FLOAT  { $$ = generar_tipo_de_dato(TIPO_FLOAT, 0, 0, 0, 0, 0); }
+    | DOUBLE { $$ = generar_tipo_de_dato(TIPO_DOUBLE, 0, 0, 0, 0, 0); }
+    | SHORT  { $$ = generar_tipo_de_dato(TIPO_SHORT, 0, 0, 0, 0, 0); }
+    | STRUCT IDENTIFICADOR { $$ = generar_tipo_de_dato(TIPO_STRUCT, 0, 0, 0, 0, 0); free($2); }
+    | UNION IDENTIFICADOR  { $$ = generar_tipo_de_dato(TIPO_UNION, 0, 0, 0, 0, 0); free($2); }
+    | ENUM IDENTIFICADOR   { $$ = generar_tipo_de_dato(TIPO_ENUM, 0, 0, 0, 0, 0); free($2); }
+    ;
+
+modificadores_tipo
+    : UNSIGNED { $$ = generar_tipo_de_dato(TIPO_INT, 1, 0, 0, 0, 0); }
+    | CONST    { $$ = generar_tipo_de_dato(TIPO_INT, 0, 1, 0, 0, 0); }
+    | SHORT    { $$ = generar_tipo_de_dato(TIPO_INT, 0, 0, 0, 1, 0); }
+    | LONG     { $$ = generar_tipo_de_dato(TIPO_INT, 0, 0, 0, 0, 1); }
+    | LONG LONG { $$ = generar_tipo_de_dato(TIPO_INT, 0, 0, 0, 0, 2); }
+    | modificadores_tipo UNSIGNED { $$ = $1; $$.esUnsigned = 1; }
+    | modificadores_tipo CONST    { $$ = $1; $$.esConst = 1; }
+    | modificadores_tipo SHORT    { $$ = $1; $$.esShort = 1; }
+    | modificadores_tipo LONG     { $$ = $1; $$.esLong++; }
+    ;
+
+/* ===== DECLARADORES ===== */
+
+declarador
+    : '*' declarador_directo {
+        $$ = $2;
+        $$.es_puntero = 1;
+      }
+    | declarador_directo {
+        $$ = $1;
+        $$.es_puntero = 0;
+      }
+    ;
+
+declarador_directo
+    : IDENTIFICADOR {
+        $$.nombre = strdup($1);
+        $$.tipo = tipo_actual;
+        free($1);
+      }
+    | declarador_directo '(' lista_parametros ')' {
+        $$ = $1;
+        // Aquí registraremos la función con sus parámetros
+        registrar_funcion(tipo_actual, $1.nombre, $3, @1.first_line, @1.first_column);
+      }
+    | declarador_directo '(' ')' {
+        $$ = $1;
+        // Función sin parámetros (void)
+        Lista *params_vacio = (Lista *)malloc(sizeof(Lista));
+        params_vacio->inicio = NULL;
+        params_vacio->fin = NULL;
+        params_vacio->cantidad = 0;
+        params_vacio->destructor = destruir_variable;
+        registrar_funcion(tipo_actual, $1.nombre, params_vacio, @1.first_line, @1.first_column);
+      }
+    ;
+
+/* ===== PARÁMETROS ===== */
+
+lista_parametros
+    : parametro {
+        $$ = (Lista *)malloc(sizeof(Lista));
+        $$->inicio = NULL;
+        $$->fin = NULL;
+        $$->cantidad = 0;
+        $$->destructor = destruir_variable;
+        // Agregar parámetro a la lista
+      }
+    | lista_parametros ',' parametro {
+        $$ = $1;
+        // Agregar parámetro a la lista
+      }
+    ;
+
+parametro
+    : especificador_tipo declarador {
+        // Crear estructura de parámetro
+      }
+    | especificador_tipo {
+        // Parámetro sin nombre
+      }
+    ;
+
+/* ===== SENTENCIAS ===== */
+
+sentencia
+    : sentencia_expresion
+    | sentencia_compuesta
+    | sentencia_seleccion
+    | sentencia_iteracion
+    | sentencia_salto
+    ;
+
+sentencia_expresion
+    : expresion_opt ';'
+    ;
+
+sentencia_compuesta
+    : '{' { scope_actual++; } lista_declaraciones_opt lista_sentencias_opt '}' { scope_actual--; }
+    ;
+
+lista_declaraciones_opt
+    : lista_declaraciones
+    | /* vacío */
+    ;
+
+lista_declaraciones
+    : declaracion
+    | lista_declaraciones declaracion
+    ;
+
+sentencia_seleccion
+    : IF '(' expresion ')' sentencia
+    | IF '(' expresion ')' sentencia ELSE sentencia
+    | SWITCH '(' expresion ')' sentencia
+    ;
+
+sentencia_iteracion
+    : WHILE '(' expresion ')' sentencia
+    | DO sentencia WHILE '(' expresion ')' ';'
+    | FOR '(' expresion_opt ';' expresion_opt ';' expresion_opt ')' sentencia
+    ;
+
+sentencia_salto
+    : GOTO IDENTIFICADOR ';' { free($2); }
+    | CONTINUE ';'
+    | BREAK ';'
+    | RETURN expresion_opt ';'
+    ;
+
+/* ===== EXPRESIONES ===== */
+
+expresion_opt
+    : expresion
+    | /* vacío */
+    ;
+
+expresion
+    : expresion_asignacion
+    | expresion ',' expresion_asignacion
+    ;
+
+expresion_asignacion
+    : expresion_condicional
+    | expresion_unaria '=' expresion_asignacion
+    | expresion_unaria ADD_ASSIGN expresion_asignacion
+    | expresion_unaria SUB_ASSIGN expresion_asignacion
+    | expresion_unaria MUL_ASSIGN expresion_asignacion
+    | expresion_unaria DIV_ASSIGN expresion_asignacion
+    | expresion_unaria MOD_ASSIGN expresion_asignacion
+    ;
+
+expresion_condicional
+    : expresion_or_logico
+    | expresion_or_logico '?' expresion ':' expresion_condicional
+    ;
+
+expresion_or_logico
+    : expresion_and_logico
+    | expresion_or_logico OR expresion_and_logico
+    ;
+
+expresion_and_logico
+    : expresion_igualdad
+    | expresion_and_logico AND expresion_igualdad
+    ;
+
+expresion_igualdad
+    : expresion_relacional
+    | expresion_igualdad EQ expresion_relacional
+    | expresion_igualdad NE expresion_relacional
+    ;
+
+expresion_relacional
+    : expresion_aditiva
+    | expresion_relacional '<' expresion_aditiva
+    | expresion_relacional '>' expresion_aditiva
+    | expresion_relacional LE expresion_aditiva
+    | expresion_relacional GE expresion_aditiva
+    ;
+
+expresion_aditiva
+    : expresion_multiplicativa
+    | expresion_aditiva '+' expresion_multiplicativa
+    | expresion_aditiva '-' expresion_multiplicativa
+    ;
+
+expresion_multiplicativa
+    : expresion_unaria
+    | expresion_multiplicativa '*' expresion_unaria
+    | expresion_multiplicativa '/' expresion_unaria
+    | expresion_multiplicativa '%' expresion_unaria
+    ;
+
+expresion_unaria
+    : expresion_postfijo
+    | INC expresion_unaria
+    | DEC expresion_unaria
+    | '+' expresion_unaria
+    | '-' expresion_unaria
+    | '!' expresion_unaria
+    | '&' expresion_unaria
+    | '*' expresion_unaria
+    | SIZEOF expresion_unaria
+    ;
+
+expresion_postfijo
+    : expresion_primaria
+    | expresion_postfijo '[' expresion ']'
+    | expresion_postfijo '(' lista_argumentos_opt ')'
+    | expresion_postfijo INC
+    | expresion_postfijo DEC
+    ;
+
+lista_argumentos_opt
+    : lista_argumentos
+    | /* vacío */
+    ;
+
+lista_argumentos
+    : expresion_asignacion
+    | lista_argumentos ',' expresion_asignacion
+    ;
+
+expresion_primaria
+    : IDENTIFICADOR { free($1); }
+    | CTE_ENTERA
+    | CTE_REAL
+    | CTE_CARACTER { free($1); }
+    | LITERAL_CADENA { free($1); }
+    | '(' expresion ')'
+    ;
 
 %%
-/* Fin de la sección de reglas gramaticales */
 
-/* Inicio de la sección de epílogo (código de usuario) */
-
-int main(int argc, char *argv[]) {
-        inicializarUbicacion();
-
-        #if YYDEBUG
-                yydebug = 1;
-        #endif
-
-        while(1) {
-                printf("Ingrese una expresion aritmetica en notacion polaca inversa para resolver:\n");
-                printf("(La funcion yyparse ha retornado con valor: %d)\n\n", yyparse());
-                /* Valor | Significado */
-                /*   0   | Análisis sintáctico exitoso (debido a un fin de entrada (EOF) indicado por el analizador léxico (yylex), ó bien a una invocación de la macro YYACCEPT) */
-                /*   1   | Fallo en el análisis sintáctico (debido a un error en el análisis sintáctico del que no se pudo recuperar, ó bien a una invocación de la macro YYABORT) */
-                /*   2   | Fallo en el análisis sintáctico (debido a un agotamiento de memoria) */
-        }
-
-        pausa();
-        return 0;
+void yyerror(const char *s) {
+    char mensaje[256];
+    snprintf(mensaje, sizeof(mensaje), "%s", s);
+    registrar_error(ERROR_SINTACTICO, mensaje, yylloc.first_line, yylloc.first_column);
+    fprintf(stderr, "Error sintáctico en línea %d, columna %d: %s\n", 
+            yylloc.first_line, yylloc.first_column, s);
 }
-
-	/* Definición de la funcion yyerror para reportar errores, necesaria para que la funcion yyparse del analizador sintáctico pueda invocarla para reportar un error */
-void yyerror(const char* literalCadena) {
-        fprintf(stderr, "Bison: %d:%d: %s\n", yylloc.first_line, yylloc.first_column, literalCadena);
-}
-
-/* Fin de la sección de epílogo (código de usuario) */

@@ -1,90 +1,186 @@
-
-/* Inicio de la sección de definiciones. Aquí: */
-    /* 1. Cualquier texto sangrado o encerrado entre '%{' y '%}' (estos últimos dos sin sangrar en líneas ocupadas únicamente por ellos) se copia íntegramente al archivo de salida del analizador léxico (scanner) generado (*.lex.yy.c) */
-        /* De esas formas podemos poner declaraciones y definiciones de C y directivas del preprocesador */
-    /* 2. Los comentarios (sólo hay de múltiples líneas) sin sangría también se copian tal cual al archivo de salida del analizador léxico (scanner) generado (*.lex.yy.c) */
-
 %{
-
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include "general.h"
+#include "headers/struct.h"
+#include "headers/gestion_memoria.h"
+#include "headers/parser.h"
 
-/* Es indispensable que incluyamos el archivo de cabecera con las definiciones de YACC (*.tab.h) que se genera a partir del archivo fuente de YACC (*.y) */
-#include "parser.tab.h"
+// Actualizar ubicación
+void actualizar_ubicacion();
+void actualizar_columna();
 
+extern YYLTYPE yylloc;
 %}
 
-    /* La siguiente línea define explícitamente a yytext como un puntero a un caracter ( char* yytext; ). Ésta es la opción por defecto si no se pone nada. */
-%pointer
-    /* Con la siguiente opción la función de análisis int yylex(void); se comporta como si en la sección de usuario existiera la función int yywrap(void) return 1; la cual devuelve verdadero (no-cero), haciendo que una vez que la función de análisis int yylex(void) reciba una indicación de EOF desde YY_INPUT, asuma que no hay nada más para analizar de yyin y finalice (haciendo un return 0;) */
 %option noyywrap
+%option yylineno
 
-    /* Condiciones de arranque inclusivas */
-/* %s */
-    /* Condiciones de arranque exclusivas */
-%x tokenNoReconocido
+DIGITO      [0-9]
+LETRA       [a-zA-Z_]
+HEXDIGITO   [0-9a-fA-F]
+OCTDIGITO   [0-7]
 
-    /* Declaraciones con cada nombre y su definición; se utilizan para simplificar las reglas */
-digito [0-9]
+/* Patrones para números */
+DECIMAL     {DIGITO}+
+OCTAL       0{OCTDIGITO}+
+HEX         0[xX]{HEXDIGITO}+
+REAL        {DIGITO}+\.{DIGITO}*([eE][+-]?{DIGITO}+)?
 
-/* Fin de la sección de definiciones */
+/* Identificadores */
+ID          {LETRA}({LETRA}|{DIGITO})*
 
-/* Inicio de la sección de reglas. Aquí: */
-    /* 1. Cualquier texto sangrado o encerrado entre '%{' y '%}' (estos últimos dos sin sangrar en líneas ocupadas únicamente por ellos) se copia íntegramente al archivo de salida del analizador léxico (scanner) generado (*.lex.yy.c) */
-        /* Esto podría utilizarse para declarar variables que son locales a la rutina de análisis léxico y (después de las declaraciones) al código que debe ejecutarse siempre que se entra a la rutina de análisis léxico */
-    /* 2. NO pueden hacerse comentarios sin sangría, ya que estos no se copian literalmente al archivo de salida del analizador léxico (scanner) generado (*.lex.yy.c) */
+/* Espacios y comentarios */
+ESPACIOS    [ \t\r]+
+SALTO       \n
+
 %%
 
-    reinicializarUbicacion();
+    /* ===== PALABRAS RESERVADAS - TIPOS ===== */
+"void"      { actualizar_columna(); return VOID; }
+"char"      { actualizar_columna(); return CHAR; }
+"short"     { actualizar_columna(); return SHORT; }
+"int"       { actualizar_columna(); return INT; }
+"long"      { actualizar_columna(); return LONG; }
+"float"     { actualizar_columna(); return FLOAT; }
+"double"    { actualizar_columna(); return DOUBLE; }
+"signed"    { actualizar_columna(); return SIGNED; }
+"unsigned"  { actualizar_columna(); return UNSIGNED; }
+"const"     { actualizar_columna(); return CONST; }
+"volatile"  { actualizar_columna(); return VOLATILE; }
+"struct"    { actualizar_columna(); return STRUCT; }
+"union"     { actualizar_columna(); return UNION; }
+"enum"      { actualizar_columna(); return ENUM; }
+"typedef"   { actualizar_columna(); return TYPEDEF; }
 
-{digito}+ {
-        yylloc.last_column += yyleng;
-        yylval.unsigned_long_type = strtoul(yytext, NULL, 0);
-        return NUM;
-    }
+    /* ===== PALABRAS RESERVADAS - ALMACENAMIENTO ===== */
+"auto"      { actualizar_columna(); return AUTO; }
+"register"  { actualizar_columna(); return REGISTER; }
+"static"    { actualizar_columna(); return STATIC; }
+"extern"    { actualizar_columna(); return EXTERN; }
 
-"+" { yylloc.last_column += yyleng; return '+'; }
+    /* ===== PALABRAS RESERVADAS - CONTROL ===== */
+"if"        { actualizar_columna(); return IF; }
+"else"      { actualizar_columna(); return ELSE; }
+"switch"    { actualizar_columna(); return SWITCH; }
+"case"      { actualizar_columna(); return CASE; }
+"default"   { actualizar_columna(); return DEFAULT; }
+"while"     { actualizar_columna(); return WHILE; }
+"do"        { actualizar_columna(); return DO; }
+"for"       { actualizar_columna(); return FOR; }
+"goto"      { actualizar_columna(); return GOTO; }
+"continue"  { actualizar_columna(); return CONTINUE; }
+"break"     { actualizar_columna(); return BREAK; }
+"return"    { actualizar_columna(); return RETURN; }
+"sizeof"    { actualizar_columna(); return SIZEOF; }
 
-"-" { yylloc.last_column += yyleng; return '-'; }
+    /* ===== OPERADORES COMPUESTOS ===== */
+"++"        { actualizar_columna(); return INC; }
+"--"        { actualizar_columna(); return DEC; }
+"=="        { actualizar_columna(); return EQ; }
+"!="        { actualizar_columna(); return NE; }
+"<="        { actualizar_columna(); return LE; }
+">="        { actualizar_columna(); return GE; }
+"&&"        { actualizar_columna(); return AND; }
+"||"        { actualizar_columna(); return OR; }
+"+="        { actualizar_columna(); return ADD_ASSIGN; }
+"-="        { actualizar_columna(); return SUB_ASSIGN; }
+"*="        { actualizar_columna(); return MUL_ASSIGN; }
+"/="        { actualizar_columna(); return DIV_ASSIGN; }
+"%="        { actualizar_columna(); return MOD_ASSIGN; }
 
-"*" { yylloc.last_column += yyleng; return '*'; }
+    /* ===== CONSTANTES NUMERICAS ===== */
+{HEX}       { 
+                actualizar_columna(); 
+                yylval.entero = (int)strtol(yytext, NULL, 16);
+                return CTE_ENTERA; 
+            }
+{OCTAL}     { 
+                actualizar_columna(); 
+                yylval.entero = (int)strtol(yytext, NULL, 8);
+                return CTE_ENTERA; 
+            }
+{DECIMAL}   { 
+                actualizar_columna(); 
+                yylval.entero = atoi(yytext);
+                return CTE_ENTERA; 
+            }
+{REAL}      { 
+                actualizar_columna(); 
+                yylval.real = atof(yytext);
+                return CTE_REAL; 
+            }
 
-"/" { yylloc.last_column += yyleng; return '/'; }
+    /* ===== CARACTERES Y CADENAS ===== */
+'(\\.|[^\\'])' { 
+                actualizar_columna(); 
+                yylval.cadena = strdup(yytext);
+                return CTE_CARACTER; 
+            }
+\"(\\.|[^\\"])*\" { 
+                actualizar_columna(); 
+                yylval.cadena = strdup(yytext);
+                return LITERAL_CADENA; 
+            }
 
-"^" { yylloc.last_column += yyleng; return '^'; }
+    /* ===== IDENTIFICADORES ===== */
+{ID}        { 
+                actualizar_columna(); 
+                yylval.cadena = strdup(yytext);
+                return IDENTIFICADOR; 
+            }
 
-[ \t]+ { yylloc.first_column = yylloc.last_column += yyleng; }
+    /* ===== ESPACIOS Y SALTOS DE LINEA ===== */
+{ESPACIOS}  { actualizar_columna(); }
+{SALTO}     { 
+                yylloc.last_line++; 
+                yylloc.last_column = 1;
+            }
 
-\n {
-        yylloc.first_line = yylloc.last_line += yyleng;
-        yylloc.first_column = yylloc.last_column = INICIO_CONTEO_COLUMNA;
-        return '\n';
-    }
+    /* ===== OPERADORES Y PUNTUACION ===== */
+"{"         { actualizar_columna(); return '{'; }
+"}"         { actualizar_columna(); return '}'; }
+"("         { actualizar_columna(); return '('; }
+")"         { actualizar_columna(); return ')'; }
+"["         { actualizar_columna(); return '['; }
+"]"         { actualizar_columna(); return ']'; }
+";"         { actualizar_columna(); return ';'; }
+","         { actualizar_columna(); return ','; }
+":"         { actualizar_columna(); return ':'; }
+"."         { actualizar_columna(); return '.'; }
+"+"         { actualizar_columna(); return '+'; }
+"-"         { actualizar_columna(); return '-'; }
+"*"         { actualizar_columna(); return '*'; }
+"/"         { actualizar_columna(); return '/'; }
+"%"         { actualizar_columna(); return '%'; }
+"<"         { actualizar_columna(); return '<'; }
+">"         { actualizar_columna(); return '>'; }
+"="         { actualizar_columna(); return '='; }
+"!"         { actualizar_columna(); return '!'; }
+"&"         { actualizar_columna(); return '&'; }
+"|"         { actualizar_columna(); return '|'; }
+"^"         { actualizar_columna(); return '^'; }
+"~"         { actualizar_columna(); return '~'; }
+"?"         { actualizar_columna(); return '?'; }
 
-[^ \t\n] { yylloc.last_column += yyleng; fprintf(stderr, "Flex: %d:%d: Error lexico: token no reconocido: %s", yylloc.first_line, yylloc.first_column, yytext); BEGIN(tokenNoReconocido); }
-<tokenNoReconocido>{
-    " "|\t|\n {
-        yyless(0);
-        fprintf(stderr, "\n");
-        BEGIN(INITIAL);
-    }
-    [^ \t\n]+ {
-        yylloc.last_column += yyleng;
-        fprintf(stderr, "%s\n", yytext);
-        BEGIN(INITIAL);
-    }
+    /* ===== ERRORES LEXICOS ===== */
+.           { 
+                char mensaje[256];
+                snprintf(mensaje, sizeof(mensaje), "Caracter no reconocido: '%s'", yytext);
+                registrar_error(ERROR_LEXICO, mensaje, yylloc.last_line, yylloc.last_column);
+                actualizar_columna();
+            }
+
+%%
+
+void actualizar_ubicacion() {
+    yylloc.first_line = yylloc.last_line;
+    yylloc.first_column = yylloc.last_column;
 }
 
-    /* Reglas por defecto de Flex: */
-        /* <*>.|\n { ECHO; } */
-            /* (ECHO; escribe yytext en la salida del escáner: FILE* yyout (variable global a la cual por defecto se le asigna stdout)) */
-        /* <<EOF>> { yyterminate(); } */
-            /* (yyterminate(); hace que la función yylex finalice retornando un 0, indicando un fin-de-entrada (EOF)) */
-
-%%
-/* Fin de la sección de reglas */ 
-
-/* Inicio de la sección de código de usuario, la cual: */
-	/* 1. Se utiliza para rutinas de complemento que llaman al analizador léxico o son llamadas por este; la presencia de esta sección es opcional */
-    /* 2. Toda esta sección simplemente se copia íntegramente al archivo de salida del analizador léxico (scanner) generado (*.lex.yy.c) */
-
-/* Fin de la sección de código de usuario */
+void actualizar_columna() {
+    yylloc.first_line = yylloc.last_line;
+    yylloc.first_column = yylloc.last_column;
+    yylloc.last_column += yyleng;
+}
