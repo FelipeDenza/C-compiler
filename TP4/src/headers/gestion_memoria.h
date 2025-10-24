@@ -2,6 +2,11 @@
 
 #include "struct.h"
 
+// Declaraciones forward de destructores
+void destruir_generico(void *dato);
+void destruir_variable(void *dato);
+void destruir_funcion(void *dato);
+
 // Inicializadores
 void inicializar_listas_globales(void);
 void destruir_listas_globales(void);
@@ -20,6 +25,3 @@ Lista *registrar_parametros_funcion(Info_General **parametros_info, unsigned int
 
 // Destructores
 void destruir_lista(Lista *lista);
-void destruir_generico(void *dato);
-void destruir_variable(void *dato);
-void destruir_funcion(void *dato);

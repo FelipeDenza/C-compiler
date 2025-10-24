@@ -3,6 +3,71 @@
 #include <string.h>
 #include "headers/struct.h"
 
+// ====== DESTRUCTORES (primero para que estén disponibles) ======
+
+void destruir_generico(void *dato) {
+    if (!dato) return;
+    
+    Info_General *info = (Info_General *)dato;
+    if (info->nombre) {
+        free(info->nombre);
+    }
+    free(info);
+}
+
+void destruir_variable(void *dato) {
+    if (!dato) return;
+    
+    Variable *var = (Variable *)dato;
+    if (var->info) {
+        if (var->info->nombre) {
+            free(var->info->nombre);
+        }
+        free(var->info);
+    }
+    free(var);
+}
+
+void destruir_funcion(void *dato) {
+    if (!dato) return;
+    
+    Funcion *func = (Funcion *)dato;
+    
+    if (func->info) {
+        if (func->info->nombre) {
+            free(func->info->nombre);
+        }
+        free(func->info);
+    }
+    
+    if (func->parametros) {
+        destruir_lista(func->parametros);
+        free(func->parametros);
+    }
+    
+    free(func);
+}
+
+void destruir_lista(Lista *lista) {
+    if (!lista) return;
+    
+    Nodo *actual = lista->inicio;
+    while (actual != NULL) {
+        Nodo *siguiente = actual->siguiente;
+        
+        if (lista->destructor) {
+            lista->destructor(actual->dato);
+        }
+        
+        free(actual);
+        actual = siguiente;
+    }
+    
+    lista->inicio = NULL;
+    lista->fin = NULL;
+    lista->cantidad = 0;
+}
+
 // ====== INICIALIZADORES ======
 
 void inicializar_listas_globales() {
@@ -24,6 +89,24 @@ void inicializar_listas_globales() {
         g_ListadosDeErrores[i]->fin = NULL;
         g_ListadosDeErrores[i]->cantidad = 0;
         g_ListadosDeErrores[i]->destructor = destruir_generico;
+    }
+}
+
+void destruir_listas_globales() {
+    for (int i = 0; i < CANT_TABLA_SIMBOLOS; i++) {
+        if (g_TablaDeSimbolos[i]) {
+            destruir_lista(g_TablaDeSimbolos[i]);
+            free(g_TablaDeSimbolos[i]);
+            g_TablaDeSimbolos[i] = NULL;
+        }
+    }
+    
+    for (int i = 0; i < CANT_LISTADOS_ERRORES; i++) {
+        if (g_ListadosDeErrores[i]) {
+            destruir_lista(g_ListadosDeErrores[i]);
+            free(g_ListadosDeErrores[i]);
+            g_ListadosDeErrores[i] = NULL;
+        }
     }
 }
 
@@ -116,87 +199,4 @@ Lista *registrar_parametros_funcion(Info_General **parametros_info, unsigned int
     }
     
     return lista_parametros;
-}
-
-// ====== DESTRUCTORES ======
-
-void destruir_lista(Lista *lista) {
-    if (!lista) return;
-    
-    Nodo *actual = lista->inicio;
-    while (actual != NULL) {
-        Nodo *siguiente = actual->siguiente;
-        
-        if (lista->destructor) {
-            lista->destructor(actual->dato);
-        }
-        
-        free(actual);
-        actual = siguiente;
-    }
-    
-    lista->inicio = NULL;
-    lista->fin = NULL;
-    lista->cantidad = 0;
-}
-
-void destruir_listas_globales() {
-    for (int i = 0; i < CANT_TABLA_SIMBOLOS; i++) {
-        if (g_TablaDeSimbolos[i]) {
-            destruir_lista(g_TablaDeSimbolos[i]);
-            free(g_TablaDeSimbolos[i]);
-            g_TablaDeSimbolos[i] = NULL;
-        }
-    }
-    
-    for (int i = 0; i < CANT_LISTADOS_ERRORES; i++) {
-        if (g_ListadosDeErrores[i]) {
-            destruir_lista(g_ListadosDeErrores[i]);
-            free(g_ListadosDeErrores[i]);
-            g_ListadosDeErrores[i] = NULL;
-        }
-    }
-}
-
-void destruir_generico(void *dato) {
-    if (!dato) return;
-    
-    Info_General *info = (Info_General *)dato;
-    if (info->nombre) {
-        free(info->nombre);
-    }
-    free(info);
-}
-
-void destruir_variable(void *dato) {
-    if (!dato) return;
-    
-    Variable *var = (Variable *)dato;
-    if (var->info) {
-        if (var->info->nombre) {
-            free(var->info->nombre);
-        }
-        free(var->info);
-    }
-    free(var);
-}
-
-void destruir_funcion(void *dato) {
-    if (!dato) return;
-    
-    Funcion *func = (Funcion *)dato;
-    
-    if (func->info) {
-        if (func->info->nombre) {
-            free(func->info->nombre);
-        }
-        free(func->info);
-    }
-    
-    if (func->parametros) {
-        destruir_lista(func->parametros);
-        free(func->parametros);
-    }
-    
-    free(func);
 }
