@@ -1,27 +1,21 @@
 #pragma once
 
-#include "struct.h"
+#include <headers_esenciales.h>
 
-// Declaraciones forward de destructores
+
+// ====== DESTRUCTORES (primero para que estén disponibles) ======
 void destruir_generico(void *dato);
 void destruir_variable(void *dato);
 void destruir_funcion(void *dato);
+void destruir_lista(Lista *lista);
+void destruir_listas_globales();
 
-// Inicializadores
-void inicializar_listas_globales(void);
-void destruir_listas_globales(void);
-
-// Generadores
+// ====== INICIALIZADORES y GENERADORES ======
+void inicializar_listas_globales();
+Lista *crear_lista(void (*destructor)(void *));
 Nodo* crear_nodo(void *dato);
 Info_General *generar_info_general(const char *nombre, TipoDeDato tipo, int linea, int columna);
-TipoDeDato generar_tipo_de_dato(TipoDeDatoSimple tipo_base, int esUnsigned, int esConst, int esPuntero, int esShort, int esLong);
+TipoDeDato generar_tipo_de_dato(TipoDeDatoSimple tipo_base, int esUnsigned, int esConst, int esPuntero, int esShort, int esLong, int esArray, unsigned int tamanioArray);
 
-// Agregadores
+// ====== AGREGADORES ======
 void agregar_a_lista(Lista *lista, void *dato);
-void registrar_variable(TipoDeDato tipo, const char *nombre, unsigned int scope, TipoDeParametro por_referencia, unsigned int linea, unsigned int columna);
-void registrar_funcion(TipoDeDato tipo_retorno, const char *nombre, Lista *parametros, unsigned int linea, unsigned int columna);
-void registrar_error(TipoDeError tipo_error, const char *mensaje_error, int linea, int columna);
-Lista *registrar_parametros_funcion(Info_General **parametros_info, unsigned int cantidad_parametros);
-
-// Destructores
-void destruir_lista(Lista *lista);

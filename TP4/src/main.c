@@ -1,7 +1,6 @@
-#include <stdio.h>
-#include <stdlib.h>
+#include <headers_esenciales.h>
+
 #include "general.h"
-#include "headers/struct.h"
 #include "headers/gestion_memoria.h"
 #include "headers/reporte.h"
 

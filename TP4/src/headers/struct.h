@@ -65,6 +65,8 @@ typedef struct {
     int esPuntero : 1;
     int esShort : 1;
     int esLong : 2;  // 0=no, 1=long, 2=long long
+    int esArray : 1;
+    unsigned int tamanioArray;
 } TipoDeDato;
 
 // ====== STRUCTS PARTICULARES ======

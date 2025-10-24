@@ -1,6 +1,6 @@
 #pragma once
 
-#include "struct.h"
+#include <headers_esenciales.h>
 
 // Funciones de reporte
 void generar_reporte(void);
