@@ -37,6 +37,24 @@ typedef enum {
     CANT_TABLA_SIMBOLOS
 } TipoDeTablaSimbolos;
 
+typedef enum {
+    SCOPE_GLOBAL = 0,
+    SCOPE_FUNCION,
+    SCOPE_BLOQUE,
+    SCOPE_BLOQUE_NESTED,
+    SCOPE_BLOQUE_NESTED_2,
+    SCOPE_BLOQUE_NESTED_3,
+    SCOPE_BLOQUE_NESTED_4,
+    SCOPE_BLOQUE_NESTED_5,
+    SCOPE_BLOQUE_NESTED_6,
+    SCOPE_BLOQUE_NESTED_7,
+    SCOPE_BLOQUE_NESTED_8,
+    SCOPE_BLOQUE_NESTED_9,
+    SCOPE_BLOQUE_NESTED_10,
+    CANT_SCOPES
+} Scopes;
+// Mejor que sobre por si a algun loquito se le ocurre hacer 10 for anidados
+
 // ====== STRUCTS GENERICOS ======
 
 typedef struct Nodo{
@@ -94,5 +112,5 @@ typedef struct {
 extern const char* g_TipoDeDatoSimpleStrings[CANT_TIPO_DE_DATO];                // [] Nombres de los tipos de datos simples
 extern const char* g_ModificadoresDeTipoStrings[CANT_MODIFICADORES_DE_TIPO];    // [] Nombres de los modificadores de tipo
 
-extern Lista g_TablaDeSimbolos[CANT_TABLA_SIMBOLOS];                            // [Variables Declaradas, Funciones Declaradas y Definidas]
-extern Lista g_ListadosDeErrores[CANT_LISTADOS_ERRORES];                        // [Errores semánticos, Errores sintácticos, Errores léxicos]
+extern Lista *g_TablaDeSimbolos[CANT_TABLA_SIMBOLOS];                            // [Variables Declaradas, Funciones Declaradas y Definidas]
+extern Lista *g_ListadosDeErrores[CANT_LISTADOS_ERRORES];                        // [Errores semánticos, Errores sintácticos, Errores léxicos]

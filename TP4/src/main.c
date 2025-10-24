@@ -10,8 +10,8 @@ const char* g_ModificadoresDeTipoStrings[CANT_MODIFICADORES_DE_TIPO] = { // [] N
     "unsigned", "const", "*", "short", "long", "long long"
 };
 
-Lista g_TablaDeSimbolos[CANT_TABLA_SIMBOLOS];               // [Variables Declaradas, Funciones Declaradas y Definidas]
-Lista g_ListadosDeErrores[CANT_LISTADOS_ERRORES];           // [Errores semánticos, Errores sintácticos, Errores léxicos]
+Lista *g_TablaDeSimbolos[CANT_TABLA_SIMBOLOS];               // [Variables Declaradas, Funciones Declaradas y Definidas]
+Lista *g_ListadosDeErrores[CANT_LISTADOS_ERRORES];           // [Errores semánticos, Errores sintácticos, Errores léxicos]
 
 
 // ====== Funcion Principal ======
