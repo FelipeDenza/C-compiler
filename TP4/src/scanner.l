@@ -1,17 +1,13 @@
 %{
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include "general.h"
-#include "headers/struct.h"
-#include "headers/gestion_memoria.h"
+#include <headers_esenciales.h>
+#include <general.h>
+#include <gestion_memoria.h>
+#include <parser.tab.h>
 //#include "headers/parser.h"
 
 // Actualizar ubicación
 void actualizar_ubicacion();
 void actualizar_columna();
-
-extern YYLTYPE yylloc;
 %}
 
 %option noyywrap

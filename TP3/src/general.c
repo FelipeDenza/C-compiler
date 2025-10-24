@@ -5,8 +5,6 @@
 
 #include "general.h"
 
-extern YYLTYPE yylloc;
-
 void pausa(void)
 {
     printf("Presione ENTER para continuar...\n");
