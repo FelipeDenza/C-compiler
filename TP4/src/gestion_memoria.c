@@ -15,12 +15,9 @@ void destruir_variable(void *dato) {
     if (!dato) return;
     
     Variable *var = (Variable *)dato;
-    if (var->info) {
-        if (var->info->nombre) {
-            free(var->info->nombre);
-        }
-        free(var->info);
-    }
+
+    // Cada destruir, libera la estructura que pasamos de parametro en si, asi que no es necesario free(var->info) al final
+    destruir_generico(var->info);
     free(var);
 }
 void destruir_funcion(void *dato) {
@@ -28,17 +25,9 @@ void destruir_funcion(void *dato) {
     
     Funcion *func = (Funcion *)dato;
     
-    if (func->info) {
-        if (func->info->nombre) {
-            free(func->info->nombre);
-        }
-        free(func->info);
-    }
-    
-    if (func->parametros) {
-        destruir_lista(func->parametros);
-        free(func->parametros);
-    }
+    // Cada destruir, libera la estructura que pasamos de parametro en si, asi que no es necesario free(func->info) al final
+    destruir_generico(func->info);
+    destruir_lista(func->parametros);
     
     free(func);
 }
@@ -56,22 +45,20 @@ void destruir_lista(Lista *lista) {
         free(actual);
         actual = siguiente;
     }
-    
     free(lista);
 }
 void destruir_listas_globales() {
+    
+    // Los destructores ya verifican si el dato es NULL
+    
     for (int i = 0; i < CANT_TABLA_SIMBOLOS; i++) {
-        if (g_TablaDeSimbolos[i]) {
-            destruir_lista(g_TablaDeSimbolos[i]);
-            g_TablaDeSimbolos[i] = NULL;
-        }
+        destruir_lista(g_TablaDeSimbolos[i]);
+        g_TablaDeSimbolos[i] = NULL;
     }
     
     for (int i = 0; i < CANT_LISTADOS_ERRORES; i++) {
-        if (g_ListadosDeErrores[i]) {
-            destruir_lista(g_ListadosDeErrores[i]);
-            g_ListadosDeErrores[i] = NULL;
-        }
+        destruir_lista(g_ListadosDeErrores[i]);
+        g_ListadosDeErrores[i] = NULL;
     }
 }
 
