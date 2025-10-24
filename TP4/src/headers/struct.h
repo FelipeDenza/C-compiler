@@ -74,13 +74,13 @@ typedef struct {
 // - 0 Global, 1 Funcion, 2+ Bloque (los bloques pueden ser if, for, while, etc)
 // - por_referencia es un bool para el tipo de parametro, 0 -> Valor : 1 -> Referencia (*var)
 typedef struct {
-    Info_General info;
+    Info_General *info;
     unsigned int scope;
     TipoDeParametro por_referencia;
 } Variable;
 
 typedef struct {
-    Info_General info;
+    Info_General *info;
     Lista *parametros;
 } Funcion;
 
