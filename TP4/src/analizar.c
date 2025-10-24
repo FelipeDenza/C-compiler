@@ -8,10 +8,10 @@ void registrar_variable(TipoDeDato tipo, const char *nombre, unsigned int scope,
     agregar_a_lista(g_TablaDeSimbolos[VARIABLES_DECLARADAS], var);
 }
 
-void registrar_funcion(TipoDeDato tipo_retorno, const char *nombre, const char *str_parametros, unsigned int linea, unsigned int columna) {
+void registrar_funcion(TipoDeDato tipo_retorno, const char *nombre, Lista *lista_parametros, unsigned int linea, unsigned int columna) {
     Funcion *func = (Funcion *)malloc(sizeof(Funcion));
     func->info = generar_info_general(nombre, tipo_retorno, linea, columna);
-    func->parametros = registrar_parametros_funcion(str_parametros);
+    func->parametros = lista_parametros;
     func->es_definicion = 1; // Por ahora asumimos que todas son definiciones
     
     agregar_a_lista(g_TablaDeSimbolos[FUNCIONES_DECLARADAS], func);

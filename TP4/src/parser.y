@@ -1,10 +1,8 @@
 %{
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include "general.h"
-#include "headers/struct.h"
-#include "headers/gestion_memoria.h"
+#include <headers_esenciales.h>
+#include <general.h>
+#include <gestion_memoria.h>
+#include <analizar.h>
 
 extern int yylex(void);
 void yyerror(const char*);
@@ -23,11 +21,7 @@ static TipoDeDato tipo_actual;
     double real;
     TipoDeDato tipo_dato;
     Lista *lista;
-    struct {
-        TipoDeDato tipo;
-        char *nombre;
-        int es_puntero;
-    } declarador_info;
+    Variable *variable;
 }
 
 /* Tokens - Literales y constantes */
@@ -54,9 +48,9 @@ static TipoDeDato tipo_actual;
 
 /* Tipos no terminales */
 %type <tipo_dato> especificador_tipo tipo_base modificadores_tipo
-%type <declarador_info> declarador declarador_directo
-%type <lista> lista_parametros lista_declaradores
-%type <cadena> identificador_opt
+%type <variable> declarador declarador_directo parametro
+%type <lista> lista_declaradores lista_parametros 
+//%type <cadena> identificador_opt
 
 %start programa
 
@@ -113,16 +107,16 @@ declaracion
 lista_declaradores
     : declarador {
         // Registrar variable
-        registrar_variable(tipo_actual, $1.nombre, scope_actual, 
-                         $1.es_puntero ? POR_REFERENCIA : POR_VALOR,
+        registrar_variable(tipo_actual, $1->info->nombre, scope_actual, 
+                         $1->info->tipo.esPuntero ? POR_REFERENCIA : POR_VALOR,
                          @1.first_line, @1.first_column);
-        free($1.nombre);
+        free($1->info->nombre);
       }
     | lista_declaradores ',' declarador {
-        registrar_variable(tipo_actual, $3.nombre, scope_actual,
-                         $3.es_puntero ? POR_REFERENCIA : POR_VALOR,
+        registrar_variable(tipo_actual, $3->info->nombre, scope_actual,
+                         $3->info->tipo.esPuntero ? POR_REFERENCIA : POR_VALOR,
                          @3.first_line, @3.first_column);
-        free($3.nombre);
+        free($3->info->nombre);
       }
     ;
 
@@ -147,23 +141,23 @@ especificador_tipo
     ;
 
 tipo_base
-    : VOID   { $$ = generar_tipo_de_dato(TIPO_VOID, 0, 0, 0, 0, 0); }
-    | CHAR   { $$ = generar_tipo_de_dato(TIPO_CHAR, 0, 0, 0, 0, 0); }
-    | INT    { $$ = generar_tipo_de_dato(TIPO_INT, 0, 0, 0, 0, 0); }
-    | FLOAT  { $$ = generar_tipo_de_dato(TIPO_FLOAT, 0, 0, 0, 0, 0); }
-    | DOUBLE { $$ = generar_tipo_de_dato(TIPO_DOUBLE, 0, 0, 0, 0, 0); }
-    | SHORT  { $$ = generar_tipo_de_dato(TIPO_SHORT, 0, 0, 0, 0, 0); }
-    | STRUCT IDENTIFICADOR { $$ = generar_tipo_de_dato(TIPO_STRUCT, 0, 0, 0, 0, 0); free($2); }
-    | UNION IDENTIFICADOR  { $$ = generar_tipo_de_dato(TIPO_UNION, 0, 0, 0, 0, 0); free($2); }
-    | ENUM IDENTIFICADOR   { $$ = generar_tipo_de_dato(TIPO_ENUM, 0, 0, 0, 0, 0); free($2); }
+    : VOID   { $$ = generar_tipo_de_dato(TIPO_VOID, 0, 0, 0, 0, 0, 0, 0); }
+    | CHAR   { $$ = generar_tipo_de_dato(TIPO_CHAR, 0, 0, 0, 0, 0, 0, 0); }
+    | INT    { $$ = generar_tipo_de_dato(TIPO_INT, 0, 0, 0, 0, 0, 0, 0); }
+    | FLOAT  { $$ = generar_tipo_de_dato(TIPO_FLOAT, 0, 0, 0, 0, 0, 0, 0); }
+    | DOUBLE { $$ = generar_tipo_de_dato(TIPO_DOUBLE, 0, 0, 0, 0, 0, 0, 0); }
+    | SHORT  { $$ = generar_tipo_de_dato(TIPO_SHORT, 0, 0, 0, 0, 0, 0, 0); }
+    | STRUCT IDENTIFICADOR { $$ = generar_tipo_de_dato(TIPO_STRUCT, 0, 0, 0, 0, 0, 0, 0); free($2); }
+    | UNION IDENTIFICADOR  { $$ = generar_tipo_de_dato(TIPO_UNION, 0, 0, 0, 0, 0, 0, 0); free($2); }
+    | ENUM IDENTIFICADOR   { $$ = generar_tipo_de_dato(TIPO_ENUM, 0, 0, 0, 0, 0, 0, 0); free($2); }
     ;
 
 modificadores_tipo
-    : UNSIGNED { $$ = generar_tipo_de_dato(TIPO_INT, 1, 0, 0, 0, 0); }
-    | CONST    { $$ = generar_tipo_de_dato(TIPO_INT, 0, 1, 0, 0, 0); }
-    | SHORT    { $$ = generar_tipo_de_dato(TIPO_INT, 0, 0, 0, 1, 0); }
-    | LONG     { $$ = generar_tipo_de_dato(TIPO_INT, 0, 0, 0, 0, 1); }
-    | LONG LONG { $$ = generar_tipo_de_dato(TIPO_INT, 0, 0, 0, 0, 2); }
+    : UNSIGNED { $$ = generar_tipo_de_dato(TIPO_INT, 1, 0, 0, 0, 0, 0, 0); }
+    | CONST    { $$ = generar_tipo_de_dato(TIPO_INT, 0, 1, 0, 0, 0, 0, 0); }
+    | SHORT    { $$ = generar_tipo_de_dato(TIPO_INT, 0, 0, 0, 1, 0, 0, 0); }
+    | LONG     { $$ = generar_tipo_de_dato(TIPO_INT, 0, 0, 0, 0, 1, 0, 0); }
+    | LONG LONG { $$ = generar_tipo_de_dato(TIPO_INT, 0, 0, 0, 0, 2, 0, 0); }
     | modificadores_tipo UNSIGNED { $$ = $1; $$.esUnsigned = 1; }
     | modificadores_tipo CONST    { $$ = $1; $$.esConst = 1; }
     | modificadores_tipo SHORT    { $$ = $1; $$.esShort = 1; }
@@ -175,34 +169,29 @@ modificadores_tipo
 declarador
     : '*' declarador_directo {
         $$ = $2;
-        $$.es_puntero = 1;
+        $$->info->tipo.esPuntero = 1;
       }
     | declarador_directo {
         $$ = $1;
-        $$.es_puntero = 0;
+        $$->info->tipo.esPuntero = 0;
       }
     ;
 
 declarador_directo
     : IDENTIFICADOR {
-        $$.nombre = strdup($1);
-        $$.tipo = tipo_actual;
+        $$->info->nombre = strdup($1);
+        $$->info->tipo = tipo_actual;
         free($1);
       }
     | declarador_directo '(' lista_parametros ')' {
         $$ = $1;
         // Aquí registraremos la función con sus parámetros
-        registrar_funcion(tipo_actual, $1.nombre, $3, @1.first_line, @1.first_column);
+        registrar_funcion(tipo_actual, $1->info->nombre, $3, @1.first_line, @1.first_column);
       }
     | declarador_directo '(' ')' {
         $$ = $1;
-        // Función sin parámetros (void)
-        Lista *params_vacio = (Lista *)malloc(sizeof(Lista));
-        params_vacio->inicio = NULL;
-        params_vacio->fin = NULL;
-        params_vacio->cantidad = 0;
-        params_vacio->destructor = destruir_variable;
-        registrar_funcion(tipo_actual, $1.nombre, params_vacio, @1.first_line, @1.first_column);
+        char *params_vacio = "";
+        registrar_funcion(tipo_actual, $1->info->nombre, params_vacio, @1.first_line, @1.first_column);
       }
     ;
 
@@ -210,27 +199,40 @@ declarador_directo
 
 lista_parametros
     : parametro {
-        $$ = (Lista *)malloc(sizeof(Lista));
-        $$->inicio = NULL;
-        $$->fin = NULL;
-        $$->cantidad = 0;
-        $$->destructor = destruir_variable;
-        // Agregar parámetro a la lista
+        $$ = crear_lista(destruir_variable);
+        agregar_a_lista($$, $1);
       }
     | lista_parametros ',' parametro {
         $$ = $1;
-        // Agregar parámetro a la lista
+        agregar_a_lista($$, $3);
       }
     ;
+    
 
 parametro
     : especificador_tipo declarador {
-        // Crear estructura de parámetro
+        $$ = generar_variable(
+            $2->info->nombre, // nombre
+            $1, // tipo
+            scope_actual,
+            $1.esPuntero || $1.esArray, // esReferencia
+            @1.first_line, 
+            @1.first_column
+        );
+        free($2);
       }
     | especificador_tipo {
-        // Parámetro sin nombre
+        $$ = generar_variable(
+            NULL, // nombre vacio
+            $1, // tipo
+            scope_actual,
+            $1.esPuntero || $1.esArray, // esReferencia
+            @1.first_line, 
+            @1.first_column
+        );
       }
     ;
+
 
 /* ===== SENTENCIAS ===== */
 

@@ -5,7 +5,7 @@
 #include "general.h"
 #include "headers/struct.h"
 #include "headers/gestion_memoria.h"
-#include "headers/parser.h"
+//#include "headers/parser.h"
 
 // Actualizar ubicación
 void actualizar_ubicacion();
