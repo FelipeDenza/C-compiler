@@ -12,4 +12,4 @@ Lista *registrar_parametros_funcion(const char *str_parametros);
 
 // ====== RECONOCEDORES ======
 
-void reconocer_definicion_variable(const char *str_definicion, unsigned int scope_actual, unsigned int linea_actual, unsigned int columna_actual);
+Variable *reconocer_definicion_variable(const char *str_definicion, unsigned int scope_actual, unsigned int linea_actual, unsigned int columna_actual);

@@ -15,7 +15,8 @@ void inicializar_listas_globales();
 Lista *crear_lista(void (*destructor)(void *));
 Nodo* crear_nodo(void *dato);
 Info_General *generar_info_general(const char *nombre, TipoDeDato tipo, int linea, int columna);
-TipoDeDato generar_tipo_de_dato(TipoDeDatoSimple tipo_base, int esUnsigned, int esConst, int esPuntero, int esShort, int esLong, int esArray, unsigned int tamanioArray);
+TipoDeDato generar_tipo_de_dato(TipoDeDatoSimple tipo_base, BOOLEANO esUnsigned, BOOLEANO esConst, BOOLEANO esPuntero, BOOLEANO esShort, unsigned int esLong, BOOLEANO esArray, unsigned int tamanioArray);
+Variable *generar_variable(const char *nombre, TipoDeDato tipo, Scopes scope, BOOLEANO por_referencia, unsigned int linea, unsigned int columna);
 
 // ====== AGREGADORES ======
 void agregar_a_lista(Lista *lista, void *dato);

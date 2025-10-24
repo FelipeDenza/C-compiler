@@ -50,7 +50,7 @@ void destruir_lista(Lista *lista) {
 void destruir_listas_globales() {
     
     // Los destructores ya verifican si el dato es NULL
-    
+
     for (int i = 0; i < CANT_TABLA_SIMBOLOS; i++) {
         destruir_lista(g_TablaDeSimbolos[i]);
         g_TablaDeSimbolos[i] = NULL;
@@ -97,7 +97,7 @@ Info_General *generar_info_general(const char *nombre, TipoDeDato tipo, int line
     info->columna = columna;
     return info;
 }
-TipoDeDato generar_tipo_de_dato(TipoDeDatoSimple tipo_base, int esUnsigned, int esConst, int esPuntero, int esShort, int esLong, int esArray, unsigned int tamanioArray) {
+TipoDeDato generar_tipo_de_dato(TipoDeDatoSimple tipo_base, BOOLEANO esUnsigned, BOOLEANO esConst, BOOLEANO esPuntero, BOOLEANO esShort, unsigned int esLong, BOOLEANO esArray, unsigned int tamanioArray) {
     TipoDeDato tipo;
     tipo.tipo = tipo_base;
     tipo.esUnsigned = esUnsigned;
@@ -108,6 +108,13 @@ TipoDeDato generar_tipo_de_dato(TipoDeDatoSimple tipo_base, int esUnsigned, int 
     tipo.esArray = esArray;
     tipo.tamanioArray = tamanioArray;
     return tipo;
+}
+Variable *generar_variable(const char *nombre, TipoDeDato tipo, Scopes scope, BOOLEANO por_referencia, unsigned int linea, unsigned int columna) {
+    Variable *var = (Variable *)malloc(sizeof(Variable));
+    var->info = generar_info_general(nombre, tipo, linea, columna);
+    var->scope = scope;
+    var->por_referencia = por_referencia;
+    return var;
 }
 
 

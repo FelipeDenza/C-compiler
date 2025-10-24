@@ -44,6 +44,11 @@ typedef enum {
     CANT_SCOPES
 } Scopes;
 
+typedef enum {
+    FALSE = 0,
+    TRUE
+} BOOLEANO;
+
 // ====== STRUCTS GENERICOS ======
 
 typedef struct Nodo{
@@ -60,12 +65,12 @@ typedef struct {
 
 typedef struct {
     TipoDeDatoSimple tipo;
-    int esUnsigned : 1;
-    int esConst : 1;
-    int esPuntero : 1;
-    int esShort : 1;
-    int esLong : 2;  // 0=no, 1=long, 2=long long
-    int esArray : 1;
+    BOOLEANO esUnsigned;
+    BOOLEANO esConst;
+    BOOLEANO esPuntero;
+    BOOLEANO esShort;
+    unsigned int esLong;  // 0=no, 1=long, 2=long long
+    BOOLEANO esArray;
     unsigned int tamanioArray;
 } TipoDeDato;
 
@@ -80,8 +85,8 @@ typedef struct {
 
 typedef struct {
     Info_General *info;
-    unsigned int scope;
-    TipoDeParametro por_referencia;
+    Scopes scope;
+    unsigned int por_referencia : 1; // 0 = por valor, 1 = por referencia
 } Variable;
 
 typedef struct {

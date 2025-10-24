@@ -4,11 +4,7 @@
 // ====== REGISTRAR SIMBOLOS Y ERRORES ======
 
 void registrar_variable(TipoDeDato tipo, const char *nombre, unsigned int scope, TipoDeParametro por_referencia, unsigned int linea, unsigned int columna) {
-    Variable *var = (Variable *)malloc(sizeof(Variable));
-    var->info = generar_info_general(nombre, tipo, linea, columna);
-    var->scope = scope;
-    var->por_referencia = por_referencia;
-    
+    Variable *var = generar_variable(nombre, tipo, scope, por_referencia, linea, columna);
     agregar_a_lista(g_TablaDeSimbolos[VARIABLES_DECLARADAS], var);
 }
 
@@ -39,7 +35,7 @@ Lista *registrar_parametros_funcion(const char *str_parametros) {
 
 // ====== RECONOCEDORES ======
 
-void reconocer_definicion_variable(const char *str_definicion, unsigned int scope_actual, unsigned int linea_actual, unsigned int columna_actual) {
+Variable *reconocer_definicion_variable(const char *str_definicion, unsigned int scope_actual, unsigned int linea_actual, unsigned int columna_actual) {
     TipoDeDato tipo = generar_tipo_de_dato(TIPO_NO_CORRESPONDE, 0, 0, 0, 0, 0, 0, 0);
     char *identificador_variable = NULL;
 
@@ -47,20 +43,20 @@ void reconocer_definicion_variable(const char *str_definicion, unsigned int scop
     char *token = strtok(aux, " ");
 
     while (token != NULL) {
-        int bandera_reconocio_algo = 0;
+        BOOLEANO bandera_reconocio_algo = FALSE;
         // === Buscar en modificadores ===
         for (int i = 0; i < CANT_MODIFICADORES_DE_TIPO; i++) {
             if (strcmp(token, g_ModificadoresDeTipoStrings[i]) == 0) {
                 switch (i) {
-                    case MOD_UNSIGNED: tipo.esUnsigned = 1; break;
-                    case MOD_CONST:    tipo.esConst = 1; break;
-                    case MOD_PUNTERO:  tipo.esPuntero = 1; break;
-                    case MOD_SHORT:    tipo.esShort = 1; break;
+                    case MOD_UNSIGNED: tipo.esUnsigned = TRUE; break;
+                    case MOD_CONST:    tipo.esConst = TRUE; break;
+                    case MOD_PUNTERO:  tipo.esPuntero = TRUE; break;
+                    case MOD_SHORT:    tipo.esShort = TRUE; break;
                     case MOD_LONG:
                         tipo.esLong = (tipo.esLong == 1) ? 2 : 1;
                         break;
                 }
-                bandera_reconocio_algo = 1;
+                bandera_reconocio_algo = TRUE;
             }
         }
 
@@ -68,14 +64,14 @@ void reconocer_definicion_variable(const char *str_definicion, unsigned int scop
         for (int j = 0; j < CANT_TIPO_DE_DATO; j++) {
             if (strcmp(token, g_TipoDeDatoSimpleStrings[j]) == 0) {
                 tipo.tipo = j;
-                bandera_reconocio_algo = 1;
+                bandera_reconocio_algo = TRUE;
                 break;
             }
         }
         
         // === Verificar si es un puntero
         if(token[0] == '*')
-            tipo.esPuntero = 1;
+            tipo.esPuntero = TRUE;
 
         // === Verificar si es un array ===
         int desde_array = -1, hasta_array = -1;
@@ -108,16 +104,19 @@ void reconocer_definicion_variable(const char *str_definicion, unsigned int scop
 
         token = strtok(NULL, " ");
     }
-
-    registrar_variable(
-        tipo,
+    
+    Variable *variable_reconocida = generar_variable(
         identificador_variable ? identificador_variable : "anonimo",
+        tipo,
         scope_actual,
         tipo.esPuntero || tipo.esArray ? POR_REFERENCIA : POR_VALOR,
         linea_actual,
         columna_actual
     );
+    
     free(aux);
     if (identificador_variable) 
         free(identificador_variable);
+    
+    return variable_reconocida;
 }
