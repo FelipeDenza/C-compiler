@@ -1,22 +1,41 @@
 #pragma once
 
-// ====== DEFINES ======
-#define CANTIDAD_LISTAS 2
-
 // ====== ENUMS ======
 
 typedef enum {
-    TIPO_NO_CORRESPONDE = -1,
-    TIPO_VOID, TIPO_CHAR, TIPO_UNSIGNED_CHAR, TIPO_SHORT, TIPO_UNSIGNED_SHORT,
-    TIPO_INT, TIPO_UNSIGNED_INT, TIPO_LONG, TIPO_UNSIGNED_LONG, TIPO_FLOAT,
-    TIPO_DOUBLE, TIPO_LONG_DOUBLE, TIPO_STRUCT, TIPO_UNION, TIPO_ENUM,
-    CANTIDAD_TIPO_DE_DATO
-} TipoDeDato;
+    TIPO_NO_CORRESPONDE = -1, 
+    TIPO_VOID, TIPO_CHAR, TIPO_SHORT, TIPO_INT, TIPO_FLOAT, 
+    TIPO_DOUBLE, TIPO_STRUCT, TIPO_UNION, TIPO_ENUM, 
+    CANT_TIPO_DE_DATO
+} TipoDeDatoSimple;
+
+typedef enum {
+    MOD_UNSIGNED = 0,
+    MOD_CONST,
+    MOD_PUNTERO,
+    MOD_SHORT,
+    MOD_LONG,
+    MOD_LONG_LONG,
+    CANT_MODIFICADORES_DE_TIPO
+} ModificadorDeTipo;
 
 typedef enum {
     POR_VALOR = 0,
     POR_REFERENCIA
 } TipoDeParametro;
+
+typedef enum {
+    ERROR_SEMANTICO = 0,
+    ERROR_SINTACTICO,
+    ERROR_LEXICO,
+    CANT_LISTADOS_ERRORES
+} TipoDeError;
+
+typedef enum {
+    VARIABLES_DECLARADAS = 0,
+    FUNCIONES_DECLARADAS,
+    CANT_TABLA_SIMBOLOS
+} TipoDeTablaSimbolos;
 
 // ====== STRUCTS GENERICOS ======
 
@@ -31,6 +50,16 @@ typedef struct {
     unsigned int cantidad;
     void (*destructor)(void *);
 } Lista;
+
+typedef struct {
+    TipoDeDatoSimple tipo;
+    unsigned int esUnsigned  : 1;   // booleano
+    unsigned int esConst     : 1;   // booleano
+    unsigned int esPuntero   : 1;   // booleano
+    unsigned int esShort     : 1;   // booleano
+    unsigned int esLong      : 2;   // long puede ser long o long long
+    // El (: 1) indica la cantidad de bits que usa el campo, es decir q solo puede ser 1 o 0 (booleano)
+} TipoDeDato;
 
 // ====== STRUCTS PARTICULARES ======
 
@@ -55,9 +84,15 @@ typedef struct {
     Lista *parametros;
 } Funcion;
 
+
 // Sentencia, SintacticaNoReconocida, CadenaNoReconocida, son Info_General con tipo == TIPO_NO_CORRESPONDE
 
-// ====== VARIABLES GLOBALES ======
 
-extern Lista g_TablaDeSimbolos[CANTIDAD_LISTAS];                    // contiene listas de variables y funciones (semanticas)
-extern const char* g_TipoDeDatoStrings[CANTIDAD_TIPO_DE_DATO];      // contiene los strings de los tipos de datos (para imprimirlos)
+// ====== VARIABLES GLOBALES ======
+// Para el reporte se usa la Tabla de simbolos y los Listados de errores
+
+extern const char* g_TipoDeDatoSimpleStrings[CANT_TIPO_DE_DATO];                // [] Nombres de los tipos de datos simples
+extern const char* g_ModificadoresDeTipoStrings[CANT_MODIFICADORES_DE_TIPO];    // [] Nombres de los modificadores de tipo
+
+extern Lista g_TablaDeSimbolos[CANT_TABLA_SIMBOLOS];                            // [Variables Declaradas, Funciones Declaradas y Definidas]
+extern Lista g_ListadosDeErrores[CANT_LISTADOS_ERRORES];                        // [Errores semánticos, Errores sintácticos, Errores léxicos]
