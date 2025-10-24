@@ -26,18 +26,35 @@ void registrar_error(TipoDeError tipo_error, const char *mensaje_error, int line
 
 Lista *registrar_parametros_funcion(const char *str_parametros) {
     Lista *lista_parametros = crear_lista(destruir_variable);
-    if (strcmp(str_parametros, "void") == 0 || strlen(str_parametros) == 0) {
-        return lista_parametros; // No hay parámetros
-    }
     
+    if (strcmp(str_parametros, "void") != 0 && strlen(str_parametros) != 0)
+        encolar_parametros(lista_parametros, str_parametros);
+        
     return lista_parametros;
 }
 
 // ====== RECONOCEDORES ======
+void encolar_parametros(Lista *lista, const char *str_parametros){
+    char *aux = strdup(str_parametros);
+    char *token = strtok(aux, ",");
+    unsigned int    scope_actual    = 1, 
+                    linea_actual    = 1, 
+                    columna_actual  = 1;
+
+    while (token != NULL) {
+        Variable *var = reconocer_definicion_variable(token, scope_actual, linea_actual, columna_actual);
+        agregar_a_lista(lista, var);
+        token = strtok(NULL, ",");
+    }
+}
 
 Variable *reconocer_definicion_variable(const char *str_definicion, unsigned int scope_actual, unsigned int linea_actual, unsigned int columna_actual) {
     TipoDeDato tipo = generar_tipo_de_dato(TIPO_NO_CORRESPONDE, 0, 0, 0, 0, 0, 0, 0);
     char *identificador_variable = NULL;
+
+    // Avanzo el puntero hasta el primer carácter no blanco
+    while (isspace((unsigned char)*str_definicion))
+        str_definicion++;
 
     char *aux = strdup(str_definicion);
     char *token = strtok(aux, " ");
@@ -113,7 +130,7 @@ Variable *reconocer_definicion_variable(const char *str_definicion, unsigned int
         linea_actual,
         columna_actual
     );
-    
+
     free(aux);
     if (identificador_variable) 
         free(identificador_variable);
