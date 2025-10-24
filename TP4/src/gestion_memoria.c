@@ -1,7 +1,4 @@
-#include <stdlib.h>
-#include <stdio.h>
-#include <string.h>
-#include "headers/struct.h"
+#include <gestion_memoria.h>
 
 // ====== DESTRUCTORES (primero para que estén disponibles) ======
 

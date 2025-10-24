@@ -1,8 +1,8 @@
-#include <headers_esenciales.h>
+#include <main.h>
 
-#include "general.h"
-#include "headers/gestion_memoria.h"
-#include "headers/reporte.h"
+#include <general.h>
+#include <gestion_memoria.h>
+#include <reporte.h>
 
 // ====== VARIABLES GLOBALES ======
 
@@ -19,9 +19,13 @@ Lista *g_TablaDeSimbolos[CANT_TABLA_SIMBOLOS];
 Lista *g_ListadosDeErrores[CANT_LISTADOS_ERRORES];
 
 // Variables externas
-extern int yyparse(void);
-extern FILE *yyin;
-extern void inicializarUbicacion(void);
+/*  
+Las declaraciones con extern van en los .h
+Lo dejo xq no se si esto iria en el main o si va en el parser o flex
+    extern int yyparse(void);
+    extern FILE *yyin;
+    extern void inicializarUbicacion(void);
+*/
 
 // ====== Funcion Principal ======
 int main(int argc, char *argv[]) {

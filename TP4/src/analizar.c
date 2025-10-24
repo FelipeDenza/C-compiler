@@ -1,8 +1,5 @@
-#include <stdlib.h>
-#include <stdio.h>
-#include <string.h>
-#include "headers/struct.h"
-#include "headers/gestion_memoria.h"
+#include <analizar.h>
+#include <gestion_memoria.h>
 
 // ====== REGISTRAR SIMBOLOS Y ERRORES ======
 
