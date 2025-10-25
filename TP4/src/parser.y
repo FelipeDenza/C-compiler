@@ -179,6 +179,7 @@ declarador
 
 declarador_directo
     : IDENTIFICADOR {
+        $$ = generar_variable(NULL, tipo_actual, scope_actual, POR_VALOR, @1.first_line, @1.first_column);
         $$->info->nombre = strdup($1);
         $$->info->tipo = tipo_actual;
         free($1);

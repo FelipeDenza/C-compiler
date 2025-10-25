@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include "general.h"
 
-YYLTYPE yylloc;
+extern YYLTYPE yylloc;
 
 void pausa(void)
 {
