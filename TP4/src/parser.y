@@ -21,8 +21,8 @@ static TipoDeDato tipo_actual;
     int entero;
     double real;
     TipoDeDato tipo_dato;
+    Info_General *info_gral;
     Lista *lista;
-    Variable *variable;
 }
 
 /* Tokens - Literales y constantes */
@@ -49,8 +49,9 @@ static TipoDeDato tipo_actual;
 
 /* Tipos no terminales */
 %type <tipo_dato> especificador_tipo tipo_base modificadores_tipo
-%type <variable> declarador declarador_directo parametro
+%type <info_gral> declarador declarador_directo parametro
 %type <lista> lista_declaradores lista_parametros 
+%type <info_gral> declarador_variable declarador_funcion
 //%type <cadena> identificador_opt
 
 %start programa
@@ -76,9 +77,12 @@ declaracion_externa
 /* ===== DEFINICIONES DE FUNCIONES ===== */
 
 definicion_funcion
-    : especificador_tipo declarador {
+    : especificador_tipo declarador_funcion {
         tipo_actual = $1;
-        // Aquí registraremos la función
+        $2.tipo = $1;
+        Info_general func = duplicar_info_general($2)
+        registrar_funcion(func);
+        destruir_generico($2);
       } cuerpo_funcion
     ;
 
@@ -174,11 +178,11 @@ modificadores_tipo
 declarador
     : '*' declarador_directo {
         $$ = $2;
-        $$->info->tipo.esPuntero = 1;
+        $$->tipo.esPuntero = 1;
       }
     | declarador_directo {
         $$ = $1;
-        $$->info->tipo.esPuntero = 0;
+        $$->tipo.esPuntero = 0;
       }
     ;
 
@@ -203,11 +207,42 @@ declarador_directo
       }
     ;
 
+declarador_funcion
+    : '*' IDENTIFICADOR {
+        tipo_actual.esPuntero = 1;
+        $$ = generar_info_general(
+            $2, 
+            tipo_actual, 
+            0, 
+            crear_lista(destruir_generico), 
+            @1.first_line, @1.first_column);
+        free($1):
+      }
+    | IDENTIFICADOR {
+        tipo_actual.esPuntero = 0;
+        $$ = generar_info_general(
+            $2, 
+            tipo_actual, 
+            0, 
+            crear_lista(destruir_generico), 
+            @1.first_line, @1.first_column);
+        free($1);
+      }
+    | declarador_funcion '(' lista_parametros ')' {
+        $$ = $1;
+        destruir_lista($$->lista_parametros);
+        $$->lista_parametros = $3;
+      }
+    | declarador_funcion '(' ')' {
+        $$ = $1;
+      }
+    ;
+
 /* ===== PARÁMETROS ===== */
 
 lista_parametros
     : parametro {
-        $$ = crear_lista(destruir_variable);
+        $$ = crear_lista(destruir_generico);
         agregar_a_lista($$, $1);
       }
     | lista_parametros ',' parametro {
