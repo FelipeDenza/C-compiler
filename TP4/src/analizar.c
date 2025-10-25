@@ -1,7 +1,18 @@
 #include <analizar.h>
+#include <validaciones.h>
 #include <gestion_memoria.h>
 
 // ====== REGISTRAR SIMBOLOS Y ERRORES ======
+void validar_variable(Info_General *var){
+    validar_declaracion_variable(var->nombre, var->tipo, var->linea, var->columna);
+}
+
+void validar_funcion(Info_General *func){
+    validar_declaracion_funcion(func->nombre, func->tipo, func->lista_parametros, func->esDefinicion, func->linea, func->columna);
+}
+
+
+
 
 void registrar_variable(Info_General *var) {
     

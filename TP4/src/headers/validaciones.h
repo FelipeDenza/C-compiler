@@ -44,28 +44,28 @@ int tipo_es_void(TipoDeDato tipo);
 // ====== VALIDACIONES SEMÁNTICAS COMPLETAS ======
 
 // 1. Control de tipos en operador de multiplicación
-void validar_operacion_multiplicacion(TipoDeDato tipo_izq, TipoDeDato tipo_der, 
+int validar_operacion_multiplicacion(TipoDeDato tipo_izq, TipoDeDato tipo_der, 
                                        unsigned int linea, unsigned int columna);
 
 // 2. Control de declaración de símbolos
-void validar_declaracion_variable(const char *nombre, TipoDeDato tipo,
+int validar_declaracion_variable(const char *nombre, TipoDeDato tipo,
                                   unsigned int linea, unsigned int columna);
-void validar_declaracion_funcion(const char *nombre, TipoDeDato tipo_retorno,
+int validar_declaracion_funcion(const char *nombre, TipoDeDato tipo_retorno,
                                  Lista *parametros, int es_definicion,
                                  unsigned int linea, unsigned int columna);
 
 // 3. Validación de invocación de funciones
-void validar_invocacion_funcion(const char *nombre, Lista *argumentos,
+int validar_invocacion_funcion(const char *nombre, Lista *argumentos,
                                 unsigned int linea, unsigned int columna);
-void validar_uso_identificador(const char *nombre, unsigned int linea, unsigned int columna);
+int validar_uso_identificador(const char *nombre, unsigned int linea, unsigned int columna);
 
 // 4. Validación de asignación
-void validar_asignacion(Info_General *var_izq, TipoDeDato tipo_der, int es_inicializacion,
+int validar_asignacion(Info_General *var_izq, TipoDeDato tipo_der, int es_inicializacion,
                        unsigned int linea, unsigned int columna);
-void validar_lvalue(Info_General *var, int linea, unsigned int columna);
+int validar_lvalue(Info_General *var, int linea, unsigned int columna);
 
 // 5. Validación de return
-void validar_sentencia_return(TipoDeDato tipo_retorno_funcion, TipoDeDato tipo_expresion,
+int validar_sentencia_return(TipoDeDato tipo_retorno_funcion, TipoDeDato tipo_expresion,
                               int tiene_valor, unsigned int linea, unsigned int columna);
 
 // ====== FUNCIONES AUXILIARES DE REPORTE ======
