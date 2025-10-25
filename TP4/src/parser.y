@@ -109,17 +109,15 @@ lista_declaradores
     : declarador {
         // Solo registrar como variable si NO es función
         if (!$1->es_funcion) {
-            registrar_variable(tipo_actual, $1->info->nombre, scope_actual, 
-                             $1->info->tipo.esPuntero ? POR_REFERENCIA : POR_VALOR,
-                             @1.first_line, @1.first_column);
+            Info_General *var = duplicar_info_general($1);
+            registrar_variable(var);
         }
         free($1->info->nombre);
       }
     | lista_declaradores ',' declarador {
         if (!$3->es_funcion) {
-            registrar_variable(tipo_actual, $3->info->nombre, scope_actual,
-                             $3->info->tipo.esPuntero ? POR_REFERENCIA : POR_VALOR,
-                             @3.first_line, @3.first_column);
+            Info_General *var = duplicar_info_general($3);
+            registrar_variable(var);
         }
         free($3->info->nombre);
       }
@@ -193,13 +191,16 @@ declarador_directo
     | declarador_directo '(' lista_parametros ')' {
         $$ = $1;
         $$->es_funcion = 1;  // AHORA sabemos que ES función
-        registrar_funcion(tipo_actual, $1->info->nombre, $3, @1.first_line, @1.first_column);
+        Info_General *func = duplicar_info_general($1);
+        func->lista_parametros = $3;
+        registrar_funcion(func);
       }
     | declarador_directo '(' ')' {
         $$ = $1;
         $$->es_funcion = 1;  // AHORA sabemos que ES función
         Lista *params_vacios = crear_lista(destruir_variable);
-        registrar_funcion(tipo_actual, $1->info->nombre, params_vacios, @1.first_line, @1.first_column);
+        Info_General func = duplicar_info_general($1);
+        registrar_funcion(func);
       }
     ;
 
