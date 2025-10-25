@@ -119,7 +119,8 @@ void generar_reporte_funciones(void) {
         
         // Determinar si es declaración o definición (simplificado por ahora)
         // TODO: agregar campo 'es_definicion' en la estructura Funcion
-        printf("%s: definicion, input: ", func->nombre);
+        char *esDef = func->esDefinicion ? "definicion" : "declaracion";
+        printf("%s: %s, input: ", func->nombre, esDef);
         print_lista_parametros(func->lista_parametros);
         printf(", retorna: %s, linea %u\n", 
                tipo_retorno_str,

@@ -49,9 +49,9 @@ static TipoDeDato tipo_actual;
 
 /* Tipos no terminales */
 %type <tipo_dato> especificador_tipo tipo_base modificadores_tipo
-%type <info_gral> declarador declarador_directo parametro
+//%type <info_gral> declarador declarador_directo 
+%type <info_gral> declarador_variable declarador_funcion declaracion_funcion parametro
 %type <lista> lista_declaradores lista_parametros 
-%type <info_gral> declarador_variable declarador_funcion
 //%type <cadena> identificador_opt
 
 %start programa
@@ -70,6 +70,7 @@ lista_declaraciones_externas
 
 declaracion_externa
     : definicion_funcion
+    | declaracion_funcion
     | declaracion
     | error ';' { yyerrok; }
     ;
@@ -80,11 +81,22 @@ definicion_funcion
     : especificador_tipo declarador_funcion {
         tipo_actual = $1;
         $2->tipo = $1;
+        $2->esDefinicion = 1;
         Info_General *func = duplicar_info_general($2);
         registrar_funcion(func);
         destruir_generico($2);
       } cuerpo_funcion
     ;
+declaracion_funcion
+    : especificador_tipo declarador_funcion ';'{
+        tipo_actual = $1;
+        $2->tipo = $1;
+        $2->esDefinicion = 0;
+        Info_General *func = duplicar_info_general($2);
+        registrar_funcion(func);
+        destruir_generico($2);
+    }
+
 
 cuerpo_funcion
     : '{' { scope_actual++; } lista_sentencias_opt '}' { scope_actual--; }
@@ -110,7 +122,7 @@ declaracion
     ;
 
 lista_declaradores
-    : declarador {
+    : declarador_variable {
         // Solo registrar como variable si NO es función
         if (!$1->lista_parametros) {
             Info_General *var = duplicar_info_general($1);
@@ -118,7 +130,7 @@ lista_declaradores
         }
         free($1->nombre);
       }
-    | lista_declaradores ',' declarador {
+    | lista_declaradores ',' declarador_variable {
         if (!$3->lista_parametros) {
             Info_General *var = duplicar_info_general($3);
             registrar_variable(var);
@@ -173,6 +185,7 @@ modificadores_tipo
 
 /* ===== DECLARADORES ===== */
 
+/*
 declarador
     : '*' declarador_directo {
         $$ = $2;
@@ -207,6 +220,7 @@ declarador_directo
         registrar_funcion(func);
       }
     ;
+*/
 
 declarador_variable
     : '*' IDENTIFICADOR {
@@ -215,9 +229,9 @@ declarador_variable
             $2, 
             tipo_actual, 
             0, 
-            crear_lista(destruir_generico), 
+            NULL,   // VARIABLES TIENEN NULL EN LA LISTA DE PARAMS
             @1.first_line, @1.first_column);
-        free($2):
+        free($2);
       }
     | IDENTIFICADOR {
         tipo_actual.esPuntero = 0;
@@ -225,7 +239,7 @@ declarador_variable
             $1, 
             tipo_actual, 
             0, 
-            crear_lista(destruir_generico), 
+            NULL,   // VARIABLES TIENEN NULL EN LA LISTA DE PARAMS
             @1.first_line, @1.first_column);
         free($1);
       }
@@ -277,12 +291,12 @@ lista_parametros
     
 
 parametro
-    : especificador_tipo declarador {
+    : especificador_tipo declarador_variable {
         $$ = generar_info_general(
             $2->nombre, // nombre
             $1, // tipo
-            scope_actual,
-            $1.esPuntero || $1.esArray, // esReferencia
+            0,
+            NULL,
             @1.first_line, 
             @1.first_column
         );
@@ -292,8 +306,8 @@ parametro
         $$ = generar_info_general(
             NULL, // nombre vacio
             $1, // tipo
-            scope_actual,
-            $1.esPuntero || $1.esArray, // esReferencia
+            0,
+            NULL,
             @1.first_line, 
             @1.first_column
         );
