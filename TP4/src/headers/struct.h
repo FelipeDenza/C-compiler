@@ -38,13 +38,6 @@ typedef enum {
 } TipoDeTablaSimbolos;
 
 typedef enum {
-    SCOPE_GLOBAL = 0,
-    SCOPE_FUNCION,
-    SCOPE_BLOQUE,
-    CANT_SCOPES
-} Scopes;
-
-typedef enum {
     FALSE = 0,
     TRUE
 } BOOLEANO;
@@ -77,24 +70,14 @@ typedef struct {
 // ====== STRUCTS PARTICULARES ======
 
 typedef struct {
-    char *nombre;  // Cambiado de const char* a char*
+    char *nombre;
     TipoDeDato tipo;
+    BOOLEANO esDefinicion;      // 0 = declaración, 1 = definición
+    BOOLEANO esFuncion;         // 0 = variable, 1 = función
+    Lista *parametros;          // NULL -> Variables, malloc para funcion, parametros->cant == 0, no tiene parametros
     unsigned int linea;
     unsigned int columna;
 } Info_General;
-
-typedef struct {
-    Info_General *info;
-    Scopes scope;
-    unsigned int por_referencia : 1; // 0 = por valor, 1 = por referencia
-    unsigned int es_funcion : 1;      // 0 = variable, 1 = función
-} Variable;
-
-typedef struct {
-    Info_General *info;
-    Lista *parametros;
-    int es_definicion;  // 0 = declaración, 1 = definición
-} Funcion;
 
 // ====== VARIABLES GLOBALES ======
 

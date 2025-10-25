@@ -11,26 +11,6 @@ void destruir_generico(void *dato) {
     }
     free(info);
 }
-void destruir_variable(void *dato) {
-    if (!dato) return;
-    
-    Variable *var = (Variable *)dato;
-
-    // Cada destruir, libera la estructura que pasamos de parametro en si, asi que no es necesario free(var->info) al final
-    destruir_generico(var->info);
-    free(var);
-}
-void destruir_funcion(void *dato) {
-    if (!dato) return;
-    
-    Funcion *func = (Funcion *)dato;
-    
-    // Cada destruir, libera la estructura que pasamos de parametro en si, asi que no es necesario free(func->info) al final
-    destruir_generico(func->info);
-    destruir_lista(func->parametros);
-    
-    free(func);
-}
 void destruir_lista(Lista *lista) {
     if (!lista) return;
     
@@ -66,8 +46,8 @@ void destruir_listas_globales() {
 void inicializar_listas_globales() {
     // Inicializar listas en la tabla de simbolos
     
-    g_TablaDeSimbolos[VARIABLES_DECLARADAS] = crear_lista(destruir_variable);
-    g_TablaDeSimbolos[FUNCIONES_DECLARADAS] = crear_lista(destruir_funcion);
+    g_TablaDeSimbolos[VARIABLES_DECLARADAS] = crear_lista(destruir_generico);
+    g_TablaDeSimbolos[FUNCIONES_DECLARADAS] = crear_lista(destruir_generico);
 
     // Inicializar listas en los listados de errores
     for (int i = 0; i < CANT_LISTADOS_ERRORES; i++) {
@@ -89,10 +69,14 @@ Nodo* crear_nodo(void *dato) {
     nuevo_nodo->siguiente = NULL;
     return nuevo_nodo;
 }
-Info_General *generar_info_general(const char *nombre, TipoDeDato tipo, int linea, int columna) {
+Info_General *generar_info_general(const char *nombre, TipoDeDato tipo, Lista *lista_parametros, BOOLEANO esDefinicion, int linea, int columna) {
     Info_General *info = (Info_General *)malloc(sizeof(Info_General));
     info->nombre = nombre == NULL ? "": strdup(nombre);
     info->tipo = tipo;
+    
+    info->esDefinicion = esDefinicion;
+    info->parametros = lista_parametros; // NULL -> Variables, malloc para funcion, parametros->cant == 0, no tiene parametros
+
     info->linea = linea;
     info->columna = columna;
     return info;
@@ -109,14 +93,6 @@ TipoDeDato generar_tipo_de_dato(TipoDeDatoSimple tipo_base, BOOLEANO esUnsigned,
     tipo.tamanioArray = tamanioArray;
     return tipo;
 }
-Variable *generar_variable(const char *nombre, TipoDeDato tipo, Scopes scope, BOOLEANO por_referencia, unsigned int linea, unsigned int columna) {
-    Variable *var = (Variable *)malloc(sizeof(Variable));
-    var->info = generar_info_general(nombre, tipo, linea, columna);
-    var->scope = scope;
-    var->por_referencia = por_referencia;
-    return var;
-}
-
 
 // ====== AGREGADORES ======
 
