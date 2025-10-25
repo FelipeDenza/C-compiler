@@ -20,11 +20,6 @@ typedef enum {
 } ModificadorDeTipo;
 
 typedef enum {
-    POR_VALOR = 0,
-    POR_REFERENCIA
-} TipoDeParametro;
-
-typedef enum {
     ERROR_SEMANTICO = 0,
     ERROR_SINTACTICO,
     ERROR_LEXICO,
@@ -36,13 +31,6 @@ typedef enum {
     FUNCIONES_DECLARADAS,
     CANT_TABLA_SIMBOLOS
 } TipoDeTablaSimbolos;
-
-typedef enum {
-    SCOPE_GLOBAL = 0,
-    SCOPE_FUNCION,
-    SCOPE_BLOQUE,
-    CANT_SCOPES
-} Scopes;
 
 typedef enum {
     FALSE = 0,
@@ -76,25 +64,15 @@ typedef struct {
 
 // ====== STRUCTS PARTICULARES ======
 
+// lista_params == NULL -> Variables, params.cant==0 para sin parametros
 typedef struct {
-    char *nombre;  // Cambiado de const char* a char*
+    char *nombre;  
     TipoDeDato tipo;
+    BOOLEANO esDefinicion;
+    Lista *lista_parametros;        // NULL para variables, Cant-> para sin parametros, pero es funcion
     unsigned int linea;
     unsigned int columna;
 } Info_General;
-
-typedef struct {
-    Info_General *info;
-    Scopes scope;
-    unsigned int por_referencia : 1; // 0 = por valor, 1 = por referencia
-    unsigned int es_funcion : 1;      // 0 = variable, 1 = función
-} Variable;
-
-typedef struct {
-    Info_General *info;
-    Lista *parametros;
-    int es_definicion;  // 0 = declaración, 1 = definición
-} Funcion;
 
 // ====== VARIABLES GLOBALES ======
 

@@ -5,6 +5,6 @@
 
 // ====== REGISTRAR SIMBOLOS Y ERRORES ======
 
-void registrar_variable(TipoDeDato tipo, const char *nombre, unsigned int scope, TipoDeParametro por_referencia, unsigned int linea, unsigned int columna);
-void registrar_funcion(TipoDeDato tipo_retorno, const char *nombre, Lista *lista_parametros, unsigned int linea, unsigned int columna);
+void registrar_variable(Info_General *var);
+void registrar_funcion(Info_General *func);
 void registrar_error(TipoDeError tipo_error, const char *mensaje_error, int linea, int columna);
