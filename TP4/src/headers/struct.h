@@ -87,6 +87,7 @@ typedef struct {
     Info_General *info;
     Scopes scope;
     unsigned int por_referencia : 1; // 0 = por valor, 1 = por referencia
+    unsigned int es_funcion : 1;      // 0 = variable, 1 = función
 } Variable;
 
 typedef struct {

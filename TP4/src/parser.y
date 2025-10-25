@@ -106,16 +106,20 @@ declaracion
 
 lista_declaradores
     : declarador {
-        // Registrar variable
-        registrar_variable(tipo_actual, $1->info->nombre, scope_actual, 
-                         $1->info->tipo.esPuntero ? POR_REFERENCIA : POR_VALOR,
-                         @1.first_line, @1.first_column);
+        // Solo registrar como variable si NO es función
+        if (!$1->es_funcion) {
+            registrar_variable(tipo_actual, $1->info->nombre, scope_actual, 
+                             $1->info->tipo.esPuntero ? POR_REFERENCIA : POR_VALOR,
+                             @1.first_line, @1.first_column);
+        }
         free($1->info->nombre);
       }
     | lista_declaradores ',' declarador {
-        registrar_variable(tipo_actual, $3->info->nombre, scope_actual,
-                         $3->info->tipo.esPuntero ? POR_REFERENCIA : POR_VALOR,
-                         @3.first_line, @3.first_column);
+        if (!$3->es_funcion) {
+            registrar_variable(tipo_actual, $3->info->nombre, scope_actual,
+                             $3->info->tipo.esPuntero ? POR_REFERENCIA : POR_VALOR,
+                             @3.first_line, @3.first_column);
+        }
         free($3->info->nombre);
       }
     ;
@@ -182,17 +186,19 @@ declarador_directo
         $$ = generar_variable(NULL, tipo_actual, scope_actual, POR_VALOR, @1.first_line, @1.first_column);
         $$->info->nombre = strdup($1);
         $$->info->tipo = tipo_actual;
+        $$->es_funcion = 0;  // Marca: aún no sabemos si es función
         free($1);
       }
     | declarador_directo '(' lista_parametros ')' {
         $$ = $1;
-        // Aquí registraremos la función con sus parámetros
+        $$->es_funcion = 1;  // AHORA sabemos que ES función
         registrar_funcion(tipo_actual, $1->info->nombre, $3, @1.first_line, @1.first_column);
       }
     | declarador_directo '(' ')' {
         $$ = $1;
-        char *params_vacio = "";
-        registrar_funcion(tipo_actual, $1->info->nombre, params_vacio, @1.first_line, @1.first_column);
+        $$->es_funcion = 1;  // AHORA sabemos que ES función
+        Lista *params_vacios = crear_lista(destruir_variable);
+        registrar_funcion(tipo_actual, $1->info->nombre, params_vacios, @1.first_line, @1.first_column);
       }
     ;
 

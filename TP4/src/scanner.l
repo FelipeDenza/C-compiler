@@ -161,9 +161,16 @@ SALTO       \n
 "?"         { actualizar_columna(); return '?'; }
 
     /* ===== ERRORES LEXICOS ===== */
+[^ \t\r\n\{\}\(\)\[\];,:.\+\-\*/%<>=!&\|^~?'"]+  { 
+                char mensaje[256];
+                snprintf(mensaje, sizeof(mensaje), "%s", yytext);
+                registrar_error(ERROR_LEXICO, mensaje, yylloc.last_line, yylloc.last_column);
+                actualizar_columna();
+            }
+
 .           { 
                 char mensaje[256];
-                snprintf(mensaje, sizeof(mensaje), "Caracter no reconocido: '%s'", yytext);
+                snprintf(mensaje, sizeof(mensaje), "%s", yytext);
                 registrar_error(ERROR_LEXICO, mensaje, yylloc.last_line, yylloc.last_column);
                 actualizar_columna();
             }
