@@ -4,7 +4,7 @@
 #include <gestion_memoria.h>
 #include <analizar.h>
 #include <validaciones.h>
-
+#define SCOPE_GLOBAL 0
 extern int yylex(void);
 void yyerror(const char*);
 
@@ -79,8 +79,8 @@ declaracion_externa
 definicion_funcion
     : especificador_tipo declarador_funcion {
         tipo_actual = $1;
-        $2.tipo = $1;
-        Info_general func = duplicar_info_general($2)
+        $2->tipo = $1;
+        Info_General *func = duplicar_info_general($2);
         registrar_funcion(func);
         destruir_generico($2);
       } cuerpo_funcion
@@ -112,18 +112,18 @@ declaracion
 lista_declaradores
     : declarador {
         // Solo registrar como variable si NO es función
-        if (!$1->es_funcion) {
+        if (!$1->lista_parametros) {
             Info_General *var = duplicar_info_general($1);
             registrar_variable(var);
         }
         free($1->nombre);
       }
     | lista_declaradores ',' declarador {
-        if (!$3->es_funcion) {
+        if (!$3->lista_parametros) {
             Info_General *var = duplicar_info_general($3);
             registrar_variable(var);
         }
-        free($3->info->nombre);
+        free($3->nombre);
       }
     ;
 
@@ -186,24 +186,24 @@ declarador
 
 declarador_directo
     : IDENTIFICADOR {
-        $$ = generar_variable($1, tipo_actual, scope_actual, POR_VALOR, @1.first_line, @1.first_column);
-        $$->info->nombre = strdup($1);
-        $$->info->tipo = tipo_actual;
-        $$->es_funcion = 0;  // Marca: aún no sabemos si es función
+        $$ = generar_info_general($1, tipo_actual, scope_actual, NULL, @1.first_line, @1.first_column); //TODO
+        $$->nombre = strdup($1);
+        $$->tipo = tipo_actual;
+        //$$->es_funcion = 0;  // Marca: aún no sabemos si es función
         free($1);
       }
     | declarador_directo '(' lista_parametros ')' {
         $$ = $1;
-        $$->es_funcion = 1;  // AHORA sabemos que ES función
+        //$$->es_funcion = 1;  // AHORA sabemos que ES función
         Info_General *func = duplicar_info_general($1);
         func->lista_parametros = $3;
         registrar_funcion(func);
       }
     | declarador_directo '(' ')' {
         $$ = $1;
-        $$->es_funcion = 1;  // AHORA sabemos que ES función
-        Lista *params_vacios = crear_lista(destruir_variable);
-        Info_General func = duplicar_info_general($1);
+        //$$->es_funcion = 1;  // AHORA sabemos que ES función
+        //Lista *params_vacios = crear_lista(destruir_variable);//TODO
+        Info_General *func = duplicar_info_general($1);
         registrar_funcion(func);
       }
     ;
@@ -278,8 +278,8 @@ lista_parametros
 
 parametro
     : especificador_tipo declarador {
-        $$ = generar_variable(
-            $2->info->nombre, // nombre
+        $$ = generar_info_general(
+            $2->nombre, // nombre
             $1, // tipo
             scope_actual,
             $1.esPuntero || $1.esArray, // esReferencia
@@ -289,7 +289,7 @@ parametro
         free($2);
       }
     | especificador_tipo {
-        $$ = generar_variable(
+        $$ = generar_info_general(
             NULL, // nombre vacio
             $1, // tipo
             scope_actual,

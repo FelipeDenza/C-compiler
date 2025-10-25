@@ -53,17 +53,17 @@ void print_lista_parametros(Lista *parametros) {
     int primero = 1;
     
     while (actual != NULL) {
-        Variable *param = (Variable *)actual->dato;
+        Info_General *param = (Info_General *)actual->dato;
         
         if (!primero) {
             printf(", ");
         }
         
-        char *tipo_str = print_tipo_de_dato(param->info->tipo);
+        char *tipo_str = print_tipo_de_dato(param->tipo);
         printf("%s", tipo_str);
         
-        if (param->info->nombre && strlen(param->info->nombre) > 0) {
-            printf(" %s", param->info->nombre);
+        if (param->nombre && strlen(param->nombre) > 0) {
+            printf(" %s", param->nombre);
         }
         
         free(tipo_str);
@@ -86,14 +86,14 @@ void generar_reporte_variables(void) {
     
     Nodo *actual = variables->inicio;
     while (actual != NULL) {
-        Variable *var = (Variable *)actual->dato;
-        char *tipo_str = print_tipo_de_dato(var->info->tipo);
+        Info_General *var = (Info_General *)actual->dato;
+        char *tipo_str = print_tipo_de_dato(var->tipo);
         
         printf("%s: %s, linea %u, columna %u\n", 
-               var->info->nombre, 
+               var->nombre, 
                tipo_str, 
-               var->info->linea,
-               var->info->columna);
+               var->linea,
+               var->columna);
         
         free(tipo_str);
         actual = actual->siguiente;
@@ -114,16 +114,16 @@ void generar_reporte_funciones(void) {
     
     Nodo *actual = funciones->inicio;
     while (actual != NULL) {
-        Funcion *func = (Funcion *)actual->dato;
-        char *tipo_retorno_str = print_tipo_de_dato(func->info->tipo);
+        Info_General *func = (Info_General *)actual->dato;
+        char *tipo_retorno_str = print_tipo_de_dato(func->tipo);
         
         // Determinar si es declaración o definición (simplificado por ahora)
         // TODO: agregar campo 'es_definicion' en la estructura Funcion
-        printf("%s: definicion, input: ", func->info->nombre);
-        print_lista_parametros(func->parametros);
+        printf("%s: definicion, input: ", func->nombre);
+        print_lista_parametros(func->lista_parametros);
         printf(", retorna: %s, linea %u\n", 
                tipo_retorno_str,
-               func->info->linea);
+               func->linea);
         
         free(tipo_retorno_str);
         actual = actual->siguiente;

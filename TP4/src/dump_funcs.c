@@ -8,12 +8,12 @@ pero quizas nos sirve tener la logica para revisar algo a mano
 Lista *registrar_parametros_funcion(const char *str_parametros);
 // ====== RECONOCEDORES ======
 void encolar_parametros(Lista *lista, const char *str_parametros);
-Variable *reconocer_definicion_variable(const char *str_definicion, unsigned int scope_actual, unsigned int linea_actual, unsigned int columna_actual);
+Info_General *reconocer_definicion_variable(const char *str_definicion, unsigned int scope_actual, unsigned int linea_actual, unsigned int columna_actual);
 
 
 
 Lista *registrar_parametros_funcion(const char *str_parametros) {
-    Lista *lista_parametros = crear_lista(destruir_variable);
+    Lista *lista_parametros = crear_lista(NULL); //TODO Ver que destructor usa
     
     if (strcmp(str_parametros, "void") != 0 && strlen(str_parametros) != 0)
         encolar_parametros(lista_parametros, str_parametros);
@@ -30,13 +30,13 @@ void encolar_parametros(Lista *lista, const char *str_parametros){
                     columna_actual  = 1;
 
     while (token != NULL) {
-        Variable *var = reconocer_definicion_variable(token, scope_actual, linea_actual, columna_actual);
+        Info_General *var = reconocer_definicion_variable(token, scope_actual, linea_actual, columna_actual);
         agregar_a_lista(lista, var);
         token = strtok(NULL, ",");
     }
 }
 
-Variable *reconocer_definicion_variable(const char *str_definicion, unsigned int scope_actual, unsigned int linea_actual, unsigned int columna_actual) {
+Info_General *reconocer_definicion_variable(const char *str_definicion, unsigned int scope_actual, unsigned int linea_actual, unsigned int columna_actual) {
     TipoDeDato tipo = generar_tipo_de_dato(TIPO_NO_CORRESPONDE, 0, 0, 0, 0, 0, 0, 0);
     char *identificador_variable = NULL;
 
@@ -110,11 +110,12 @@ Variable *reconocer_definicion_variable(const char *str_definicion, unsigned int
         token = strtok(NULL, " ");
     }
     
-    Variable *variable_reconocida = generar_variable(
+    Info_General *variable_reconocida = generar_info_general(
         identificador_variable ? identificador_variable : "anonimo",
         tipo,
         scope_actual,
-        tipo.esPuntero || tipo.esArray ? POR_REFERENCIA : POR_VALOR,
+        NULL,
+        //tipo.esPuntero || tipo.esArray ? POR_REFERENCIA : POR_VALOR, TODO QUE ES ESTO?
         linea_actual,
         columna_actual
     );
