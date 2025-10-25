@@ -2,6 +2,8 @@
 La idea de este .c es guardar funciones que estan obsoletas 
 pero quizas nos sirve tener la logica para revisar algo a mano
 */
+
+/*
 #include <headers_esenciales.h>
 #include <gestion_memoria.h>
 
@@ -126,3 +128,5 @@ Info_General *reconocer_definicion_variable(const char *str_definicion, unsigned
     
     return variable_reconocida;
 }
+
+*/
