@@ -72,36 +72,36 @@ int tipo_es_void(TipoDeDato tipo) {
 
 int tipos_son_identicos(TipoDeDato tipo1, TipoDeDato tipo2) {
     // Comparar tipo base
-    if (tipo1.tipo != tipo2.tipo) return 0;
+    if (tipo1.tipo != tipo2.tipo) return FALSE;
     
     // Comparar modificadores
-    if (tipo1.esUnsigned != tipo2.esUnsigned) return 0;
-    if (tipo1.esConst != tipo2.esConst) return 0;
-    if (tipo1.esPuntero != tipo2.esPuntero) return 0;
-    if (tipo1.esShort != tipo2.esShort) return 0;
-    if (tipo1.esLong != tipo2.esLong) return 0;
-    if (tipo1.esArray != tipo2.esArray) return 0;
+    if (tipo1.esUnsigned != tipo2.esUnsigned) return FALSE;
+    if (tipo1.esConst != tipo2.esConst) return FALSE;
+    if (tipo1.esPuntero != tipo2.esPuntero) return FALSE;
+    if (tipo1.esShort != tipo2.esShort) return FALSE;
+    if (tipo1.esLong != tipo2.esLong) return FALSE;
+    if (tipo1.esArray != tipo2.esArray) return FALSE;
     
     // Si son arrays, comparar tamaños
-    if (tipo1.esArray && tipo1.tamanioArray != tipo2.tamanioArray) return 0;
+    if (tipo1.esArray && tipo1.tamanioArray != tipo2.tamanioArray) return FALSE;
     
-    return 1;
+    return TRUE;
 }
 
 int tipos_son_compatibles(TipoDeDato tipo1, TipoDeDato tipo2) {
     // Si son idénticos, son compatibles
-    if (tipos_son_identicos(tipo1, tipo2)) return 1;
+    if (tipos_son_identicos(tipo1, tipo2)) return TRUE;
     
     // Si ambos son punteros
     if (tipo1.esPuntero && tipo2.esPuntero) {
         // void* es compatible con cualquier puntero
-        if (tipo1.tipo == TIPO_VOID || tipo2.tipo == TIPO_VOID) return 1;
+        if (tipo1.tipo == TIPO_VOID || tipo2.tipo == TIPO_VOID) return TRUE;
     }
     
     // Si ambos son tipos aritméticos (conversión implícita)
     if (!tipo1.esPuntero && !tipo2.esPuntero && 
         tipo_es_aritmetico(tipo1) && tipo_es_aritmetico(tipo2)) {
-        return 1;
+        return TRUE;
     }
     
     // Arrays son compatibles con punteros del mismo tipo base
@@ -112,7 +112,7 @@ int tipos_son_compatibles(TipoDeDato tipo1, TipoDeDato tipo2) {
         return tipos_son_compatibles(temp, tipo2);
     }
     
-    return 0;
+    return FALSE;
 }
 
 int es_lvalue(TipoDeDato tipo) {
