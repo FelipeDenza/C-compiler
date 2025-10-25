@@ -19,7 +19,7 @@ void registrar_funcion(Info_General *func) {
 
 void registrar_error(TipoDeError tipo_error, const char *mensaje_error, int linea, int columna) {
     TipoDeDato tipo_vacio = {TIPO_NO_CORRESPONDE, 0, 0, 0, 0, 0};
-    Info_General *error = generar_info_general(mensaje_error, tipo_vacio, linea, columna);
+    Info_General *error = generar_info_general(mensaje_error, tipo_vacio, 0, NULL, linea, columna);
     
     agregar_a_lista(g_ListadosDeErrores[tipo_error], error);
 }

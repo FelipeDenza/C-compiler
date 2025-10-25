@@ -116,7 +116,7 @@ lista_declaradores
             Info_General *var = duplicar_info_general($1);
             registrar_variable(var);
         }
-        free($1->info->nombre);
+        free($1->nombre);
       }
     | lista_declaradores ',' declarador {
         if (!$3->es_funcion) {
@@ -208,6 +208,29 @@ declarador_directo
       }
     ;
 
+declarador_variable
+    : '*' IDENTIFICADOR {
+        tipo_actual.esPuntero = 1;
+        $$ = generar_info_general(
+            $2, 
+            tipo_actual, 
+            0, 
+            crear_lista(destruir_generico), 
+            @1.first_line, @1.first_column);
+        free($2):
+      }
+    | IDENTIFICADOR {
+        tipo_actual.esPuntero = 0;
+        $$ = generar_info_general(
+            $1, 
+            tipo_actual, 
+            0, 
+            crear_lista(destruir_generico), 
+            @1.first_line, @1.first_column);
+        free($1);
+      }
+    ;
+
 declarador_funcion
     : '*' IDENTIFICADOR {
         tipo_actual.esPuntero = 1;
@@ -217,12 +240,12 @@ declarador_funcion
             0, 
             crear_lista(destruir_generico), 
             @1.first_line, @1.first_column);
-        free($1):
+        free($2);
       }
     | IDENTIFICADOR {
         tipo_actual.esPuntero = 0;
         $$ = generar_info_general(
-            $2, 
+            $1, 
             tipo_actual, 
             0, 
             crear_lista(destruir_generico), 
