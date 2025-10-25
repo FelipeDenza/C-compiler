@@ -90,11 +90,8 @@ Nodo* crear_nodo(void *dato) {
     return nuevo_nodo;
 }
 Info_General *generar_info_general(const char *nombre, TipoDeDato tipo, int linea, int columna) {
-    if (nombre == NULL) {
-    fprintf(stderr, "Error: intentar generar_info_general con nombre NULL (linea %d, columna %d)\n", linea, columna);
-    return;}
     Info_General *info = (Info_General *)malloc(sizeof(Info_General));
-    info->nombre = strdup(nombre);
+    info->nombre = nombre == NULL ? "": strdup(nombre);
     info->tipo = tipo;
     info->linea = linea;
     info->columna = columna;
@@ -113,10 +110,6 @@ TipoDeDato generar_tipo_de_dato(TipoDeDatoSimple tipo_base, BOOLEANO esUnsigned,
     return tipo;
 }
 Variable *generar_variable(const char *nombre, TipoDeDato tipo, Scopes scope, BOOLEANO por_referencia, unsigned int linea, unsigned int columna) {
-    if (nombre == NULL) {
-    fprintf(stderr, "Error: intentar generar_info_general con nombre NULL (linea %d, columna %d)\n", linea, columna);
-    return;
-}
     Variable *var = (Variable *)malloc(sizeof(Variable));
     var->info = generar_info_general(nombre, tipo, linea, columna);
     var->scope = scope;
