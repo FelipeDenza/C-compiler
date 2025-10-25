@@ -54,7 +54,7 @@ int main(int argc, char *argv[]) {
     generar_reporte();
     
     // Limpiar memoria
-    destruir_listas_globales();
+    //destruir_listas_globales();
     
     if (argc > 1) {
         fclose(yyin);

@@ -4,6 +4,9 @@
 #include <validaciones.h>
 #include <reporte.h>
 
+TErrorSemantico errores_semanticos;
+
+
 // Buscar variable por nombre
 Variable* buscar_variable(const char *nombre) {
     Nodo *actual = g_TablaDeSimbolos[VARIABLES_DECLARADAS]->inicio;
@@ -16,6 +19,7 @@ Variable* buscar_variable(const char *nombre) {
     }
     return NULL;
 }
+
 
 // Buscar función por nombre
 Funcion* buscar_funcion(const char *nombre) {
@@ -70,6 +74,10 @@ void validar_y_reportar_conflicto_simbolo(const char *nombre, unsigned int linea
     }
 }
 
+
+
+
+
 int validar_redeclaracion_variable(const char *nombre) {
     return buscar_variable(nombre) != NULL;
 }
@@ -80,4 +88,12 @@ int validar_redeclaracion_funcion(const char *nombre) {
 
 int validar_nombre_en_uso(const char *nombre) {
     return validar_redeclaracion_variable(nombre) || validar_redeclaracion_funcion(nombre);
+}
+
+int validar_variable_no_declarada(const char *nombre) {
+    return buscar_variable(nombre) == NULL;
+}
+
+int validar_funcion_no_declarada(const char *nombre) {
+    return buscar_funcion(nombre) == NULL;
 }

@@ -3,6 +3,7 @@
 #include <general.h>
 #include <gestion_memoria.h>
 #include <analizar.h>
+#include <validaciones.h>
 
 extern int yylex(void);
 void yyerror(const char*);
