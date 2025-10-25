@@ -5,6 +5,13 @@ pero quizas nos sirve tener la logica para revisar algo a mano
 #include <headers_esenciales.h>
 #include <gestion_memoria.h>
 
+Lista *registrar_parametros_funcion(const char *str_parametros);
+// ====== RECONOCEDORES ======
+void encolar_parametros(Lista *lista, const char *str_parametros);
+Variable *reconocer_definicion_variable(const char *str_definicion, unsigned int scope_actual, unsigned int linea_actual, unsigned int columna_actual);
+
+
+
 Lista *registrar_parametros_funcion(const char *str_parametros) {
     Lista *lista_parametros = crear_lista(destruir_variable);
     
