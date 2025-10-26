@@ -47,6 +47,16 @@ void registrar_funcion(Info_General *func) {
     int error_detectado = validar_declaracion_funcion(func->nombre, func->tipo, func->lista_parametros, func->esDefinicion, func->linea, func->columna);
     if (error_detectado == 0) {
         agregar_a_lista(g_TablaDeSimbolos[FUNCIONES_DECLARADAS], func);
+
+        Info_General *primer_param = (Info_General*)func->lista_parametros->inicio->dato;
+        if(primer_param->tipo.tipo != TIPO_VOID){
+            Nodo *actual = func->lista_parametros->inicio;
+            while (actual){
+                Info_General *var = (Info_General*)actual->dato;
+                agregar_a_lista(g_TablaDeSimbolos[VARIABLES_PARAMETROS], var);
+                actual = actual->siguiente;
+            }
+        }
     } else {
         // La validación ya registró el mensaje semántico específico; solo liberar la estructura.
         destruir_generico(func);

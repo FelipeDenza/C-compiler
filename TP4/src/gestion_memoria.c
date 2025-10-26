@@ -46,8 +46,9 @@ void destruir_listas_globales() {
 void inicializar_listas_globales() {
     // Inicializar listas en la tabla de simbolos
     
-    g_TablaDeSimbolos[VARIABLES_DECLARADAS] = crear_lista(destruir_generico);
-    g_TablaDeSimbolos[FUNCIONES_DECLARADAS] = crear_lista(destruir_generico);
+    for (int i = 0; i < CANT_TABLA_SIMBOLOS; i++) {
+        g_TablaDeSimbolos[i] = crear_lista(destruir_generico);
+    }
 
     // Inicializar listas en los listados de errores
     for (int i = 0; i < CANT_LISTADOS_ERRORES; i++) {

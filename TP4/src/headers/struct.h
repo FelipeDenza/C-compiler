@@ -29,6 +29,7 @@ typedef enum {
 typedef enum {
     VARIABLES_DECLARADAS = 0,
     FUNCIONES_DECLARADAS,
+    VARIABLES_PARAMETROS,
     CANT_TABLA_SIMBOLOS
 } TipoDeTablaSimbolos;
 
