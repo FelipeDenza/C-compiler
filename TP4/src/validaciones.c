@@ -213,17 +213,17 @@ int son_tipos_compatibles_para_asignacion(Info_General* tipo_izq, Info_General* 
 // Verificaciones de return
 
 //CHECK ESTA ULTIMA FUNCION, TENEMOS QUE VER LA FORMA DE TENER EL VALOR DEL RETURN
-// int return_tiene_valor_correcto(Info_General* tipo_func, Info_General* tipo_expr, int tiene_valor) {
-//     // Si la función retorna void, el return no debe tener valor
-//     if (tipo_es_void(tipo_func)) {
-//         return !tiene_valor;
-//     }
+int return_tiene_valor_correcto(Info_General* tipo_func, Info_General* tipo_expr, int tiene_valor) {
+    // Si la función retorna void, el return no debe tener valor
+    if (tipo_es_void(tipo_func)) {
+        return !tiene_valor;
+    }
     
-//     // Si la función no retorna void, el return debe tener valor
-//     if (!tiene_valor) {
-//         return FALSE;
-//     }
+    // Si la función no retorna void, el return debe tener valor
+    if (!tiene_valor) {
+        return FALSE;
+    }
     
-//     // El tipo del valor retornado debe ser compatible
-//     return tipos_son_compatibles(tipo_func, tipo_expr);
-// }
+    // El tipo del valor retornado debe ser compatible
+    return tipos_son_compatibles(tipo_func, tipo_expr);
+}

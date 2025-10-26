@@ -1,35 +1,320 @@
 #include <analizar.h>
 #include <validaciones.h>
 #include <gestion_memoria.h>
+#include <reporte.h>
 
-// ====== REGISTRAR SIMBOLOS Y ERRORES ======
-void validar_variable(Info_General *var){
-    validar_declaracion_variable(var->nombre, var->tipo, var->linea, var->columna);
+// ====== FUNCIONES ORQUESTADORAS DE VALIDACIÓN ======
+// Estas funciones coordinan validaciones atómicas y generan mensajes de error apropiados
+
+// 1. Control de tipos en operador de multiplicación
+int validar_operacion_multiplicacion(Info_General *exp_izq, Info_General *exp_der) {
+    // Verificar que ambos operandos sean tipos aritméticos
+    if (!tipo_es_aritmetico(exp_izq) || !tipo_es_aritmetico(exp_der)) {
+        char error_msg[512];
+        char *tipo_izq_str = print_tipo_de_dato(exp_izq->tipo);
+        char *tipo_der_str = print_tipo_de_dato(exp_der->tipo);
+        
+        snprintf(error_msg, sizeof(error_msg),
+                "Operandos invalidos del operador binario * (tienen '%s' y '%s')",
+                tipo_izq_str, tipo_der_str);
+        
+        free(tipo_izq_str);
+        free(tipo_der_str);
+        registrar_error(ERROR_SEMANTICO, error_msg, exp_izq->linea, exp_izq->columna);
+        return TIPOS_DE_DATOS_INVALIDOS;
+    }
+    return OK;
 }
 
-void validar_funcion(Info_General *func){
-    validar_declaracion_funcion(func->nombre, func->tipo, func->lista_parametros, func->esDefinicion, func->linea, func->columna);
+// 2. Control de declaración de símbolos (variables)
+int validar_declaracion_variable(Info_General *var) {
+    
+    // Caso 2.2: Redeclaración con tipo diferente de símbolo (ya existe función)
+    if (es_conflicto_variable_con_funcion(var)) {
+        Info_General *func_existente = buscar_funcion(var);
+        char error_msg[512];
+        snprintf(error_msg, sizeof(error_msg),
+                "'%s' redeclarado como un tipo diferente de simbolo\n"
+                "Nota: la declaracion previa de '%s' es de tipo 'funcion': %u:%u",
+                var->nombre, var->nombre, func_existente->linea, func_existente->columna);
+        registrar_error(ERROR_SEMANTICO, error_msg, var->linea, var->columna);
+        return REDECLARACION_IDENTIFICADOR_TIPO_DIFERENTE;
+    }
+    
+    // Caso 2.3: Conflicto de tipos (variable ya existe con tipo diferente)
+    if (es_redeclaracion_variable_distinto_tipo(var)) {
+        Info_General *var_existente = buscar_variable(var);
+        char error_msg[512];
+        char *tipo_nuevo_str = print_tipo_de_dato(var->tipo);
+        char *tipo_viejo_str = print_tipo_de_dato(var_existente->tipo);
+        
+        snprintf(error_msg, sizeof(error_msg),
+                "conflicto de tipos para '%s'; la ultima es de tipo '%s'\n"
+                "Nota: la declaracion previa de '%s' es de tipo '%s': %u:%u",
+                var->nombre, tipo_nuevo_str, var->nombre, tipo_viejo_str,
+                var_existente->linea, var_existente->columna);
+        
+        free(tipo_nuevo_str);
+        free(tipo_viejo_str);
+        registrar_error(ERROR_SEMANTICO, error_msg, var->linea, var->columna);
+        return REDECLARACION_IDENTIFICADOR_TIPO_DIFERENTE;
+    }
+    
+    // Caso 2.4: Redeclaración con tipos idénticos
+    if (es_redeclaracion_variable_mismo_tipo(var)) {
+        Info_General *var_existente = buscar_variable(var);
+        char error_msg[512];
+        char *tipo_str = print_tipo_de_dato(var_existente->tipo);
+        
+        snprintf(error_msg, sizeof(error_msg),
+                "Redeclaracion de '%s'\n"
+                "Nota: la declaracion previa de '%s' es de tipo '%s': %u:%u",
+                var->nombre, var->nombre, tipo_str,
+                var_existente->linea, var_existente->columna);
+        
+        free(tipo_str);
+        registrar_error(ERROR_SEMANTICO, error_msg, var->linea, var->columna);
+        return REDECLARACION_IDENTIFICADOR_MISMO_TIPO_MISMOS_DATOS;
+    }
+    
+    return OK;
 }
+
+// 3. Control de declaración de símbolos (funciones)
+int validar_declaracion_funcion(Info_General *func) {
+    
+    // Caso 2.2: Redeclaración con tipo diferente de símbolo (ya existe variable)
+    if (es_conflicto_funcion_con_variable(func)) {
+        Info_General *var_existente = buscar_variable(func);
+        char error_msg[512];
+        char *tipo_str = print_tipo_de_dato(var_existente->tipo);
+        
+        snprintf(error_msg, sizeof(error_msg),
+                "'%s' redeclarado como un tipo diferente de simbolo\n"
+                "Nota: la declaracion previa de '%s' es de tipo '%s': %u:%u",
+                func->nombre, func->nombre, tipo_str,
+                var_existente->linea, var_existente->columna);
+        
+        free(tipo_str);
+        registrar_error(ERROR_SEMANTICO, error_msg, func->linea, func->columna);
+        return REDECLARACION_IDENTIFICADOR_TIPO_DIFERENTE;
+    }
+    
+    // Caso 2.3: Conflicto de tipos (función ya existe con tipo de retorno diferente)
+    if (es_redeclaracion_funcion_distinto_tipo(func)) {
+        Info_General *func_existente = buscar_funcion(func);
+        char error_msg[512];
+        char *tipo_nuevo_str = print_tipo_de_dato(func->tipo);
+        char *tipo_viejo_str = print_tipo_de_dato(func_existente->tipo);
+        
+        snprintf(error_msg, sizeof(error_msg),
+                "conflicto de tipos para '%s'; la ultima es de tipo '%s'\n"
+                "Nota: la declaracion previa de '%s' es de tipo '%s': %u:%u",
+                func->nombre, tipo_nuevo_str, func->nombre, tipo_viejo_str,
+                func_existente->linea, func_existente->columna);
+        
+        free(tipo_nuevo_str);
+        free(tipo_viejo_str);
+        registrar_error(ERROR_SEMANTICO, error_msg, func->linea, func->columna);
+        return REDECLARACION_IDENTIFICADOR_TIPO_DIFERENTE;
+    }
+    
+    // Caso 2.5: Redefinición de función
+    if (es_redefinicion_funcion(func)) {
+        Info_General *func_existente = buscar_funcion(func);
+        char error_msg[512];
+        char *tipo_str = print_tipo_de_dato(func_existente->tipo);
+        
+        snprintf(error_msg, sizeof(error_msg),
+                "Redefinicion de '%s'\n"
+                "Nota: la definicion previa de '%s' es de tipo '%s': %u:%u",
+                func->nombre, func->nombre, tipo_str,
+                func_existente->linea, func_existente->columna);
+        
+        free(tipo_str);
+        registrar_error(ERROR_SEMANTICO, error_msg, func->linea, func->columna);
+        return REDEFINICION_FUNCION;
+    }
+    
+    return OK;
+}
+
+// 4. Validación de invocación de funciones
+int validar_invocacion_funcion(Info_General *func_invocada) {
+    Info_General *func = buscar_funcion(func_invocada);
+    Info_General *var = buscar_variable(func_invocada);
+    
+    // Caso 3.1: Función sin declarar
+    if (!func && !var) {
+        char error_msg[256];
+        snprintf(error_msg, sizeof(error_msg), "Funcion '%s' sin declarar", func_invocada->nombre);
+        registrar_error(ERROR_SEMANTICO, error_msg, func_invocada->linea, func_invocada->columna);
+        return IDENTIFICADOR_SIN_DECLARAR;
+    }
+    
+    // Caso 3.2: El objeto invocado no es una función
+    if (var && !es_funcion_invocable(var)) {
+        char error_msg[512];
+        snprintf(error_msg, sizeof(error_msg),
+                "El objeto invocado '%s' no es una funcion o un puntero a una funcion\n"
+                "Nota: declarado aqui: %u:%u",
+                func_invocada->nombre, var->linea, var->columna);
+        registrar_error(ERROR_SEMANTICO, error_msg, func_invocada->linea, func_invocada->columna);
+        return INVOCACION_INCORRECTA;
+    }
+    
+    if (func) {
+        // Verificar cantidad de argumentos usando función atómica
+        int resultado = tiene_cantidad_correcta_argumentos(func_invocada);
+        
+        // Caso 3.3: Menos argumentos
+        if (resultado == INVOCACION_FUNCION_MENOS_ARGUMENTOS) {
+            char error_msg[512];
+            snprintf(error_msg, sizeof(error_msg),
+                    "Insuficientes argumentos para la funcion '%s'\n"
+                    "Nota: declarado aqui: %u:%u",
+                    func_invocada->nombre, func->linea, func->columna);
+            registrar_error(ERROR_SEMANTICO, error_msg, func_invocada->linea, func_invocada->columna);
+            return INVOCACION_FUNCION_MENOS_ARGUMENTOS;
+        }
+        
+        // Caso 3.4: Más argumentos
+        if (resultado == INVOCACION_FUNCION_MAS_ARGUMENTOS) {
+            char error_msg[512];
+            snprintf(error_msg, sizeof(error_msg),
+                    "Demasiados argumentos para la funcion '%s'\n"
+                    "Nota: declarado aqui: %u:%u",
+                    func_invocada->nombre, func->linea, func->columna);
+            registrar_error(ERROR_SEMANTICO, error_msg, func_invocada->linea, func_invocada->columna);
+            return INVOCACION_FUNCION_MAS_ARGUMENTOS;
+        }
+        
+        // Caso 3.5: Validar tipos de argumentos
+        // TODO: Implementar validación de tipos por argumento
+    }
+    
+    return OK;
+}
+
+// 5. Validación de uso de identificadores
+int validar_uso_identificador(Info_General *exp) {
+    // Caso 2.1: Identificador sin declarar
+    int resultado = existe_simbolo(exp);
+    if (resultado == IDENTIFICADOR_SIN_DECLARAR) {
+        char error_msg[256];
+        snprintf(error_msg, sizeof(error_msg), "'%s' sin declarar", exp->nombre);
+        registrar_error(ERROR_SEMANTICO, error_msg, exp->linea, exp->columna);
+        return IDENTIFICADOR_SIN_DECLARAR;
+    }
+    return OK;
+}
+
+// 6. Validación de asignación
+int validar_asignacion(Info_General *var_izq, Info_General *exp_der, int es_inicializacion) {
+    if (!var_izq) return OK;
+    
+    // Caso 4.2: Asignación a variable const (no en inicialización)
+    if (!es_inicializacion && es_asignacion_a_const(var_izq)) {
+        char error_msg[256];
+        snprintf(error_msg, sizeof(error_msg),
+                "Asignacion de la variable de solo lectura '%s'",
+                var_izq->nombre);
+        registrar_error(ERROR_SEMANTICO, error_msg, var_izq->linea, var_izq->columna);
+        return REASIGNACION_A_CONSTANTE;
+    }
+    
+    // Caso 4.1: Tipos incompatibles en inicialización
+    if (es_inicializacion && !son_tipos_compatibles_para_asignacion(var_izq, exp_der)) {
+        char error_msg[512];
+        char *tipo_izq_str = print_tipo_de_dato(var_izq->tipo);
+        char *tipo_der_str = print_tipo_de_dato(exp_der->tipo);
+        
+        snprintf(error_msg, sizeof(error_msg),
+                "Incompatibilidad de tipos al inicializar el tipo '%s' usando el tipo '%s'",
+                tipo_izq_str, tipo_der_str);
+        
+        free(tipo_izq_str);
+        free(tipo_der_str);
+        registrar_error(ERROR_SEMANTICO, error_msg, var_izq->linea, var_izq->columna);
+        return INICIALIZACION_VARIABLE_NO_COMPATIBLE;
+    }
+    
+    return OK;
+}
+
+// 7. Validación de lvalue
+int validar_lvalue(Info_General *var) {
+    // Caso 4.3: Valor-L no modificable
+    if (!es_lvalue_modificable(var)) {
+        char error_msg[256];
+        snprintf(error_msg, sizeof(error_msg),
+                "Se requiere un valor-L modificable como operando izquierdo de la asignacion");
+        registrar_error(ERROR_SEMANTICO, error_msg, var->linea, var->columna);
+        return ASIGNACION_L_VALUE_NO_MODIFICABLE;
+    }
+    return OK;
+}
+
+// 8. Validación de sentencias return
+int validar_sentencia_return(Info_General *exp_return, int tiene_valor) {
+    if (!funcion_actual) return OK;
+    
+    // Caso 5.1: Return sin valor en función no void
+    if (!tiene_valor && !tipo_es_void(funcion_actual)) {
+        char error_msg[512];
+        snprintf(error_msg, sizeof(error_msg),
+                "'return' sin valor en una funcion que no retorna void\n"
+                "Nota: declarado aqui: %u:%u",
+                funcion_actual->linea, funcion_actual->columna);
+        registrar_error(ERROR_SEMANTICO, error_msg, exp_return->linea, exp_return->columna);
+        return RETURN_SIN_VALOR;
+    }
+    
+    // Caso 5.2: Tipos incompatibles en return
+    if (tiene_valor && !tipos_son_compatibles(funcion_actual, exp_return)) {
+        char error_msg[512];
+        char *tipo_expr_str = print_tipo_de_dato(exp_return->tipo);
+        char *tipo_func_str = print_tipo_de_dato(funcion_actual->tipo);
+        
+        snprintf(error_msg, sizeof(error_msg),
+                "Incompatibilidad de tipos al retornar el tipo '%s' pero se esperaba '%s'",
+                tipo_expr_str, tipo_func_str);
+        
+        free(tipo_expr_str);
+        free(tipo_func_str);
+        registrar_error(ERROR_SEMANTICO, error_msg, exp_return->linea, exp_return->columna);
+        return RETURN_TIPO_INCORRECTO;
+    }
+    
+    // Caso 3.6: Operando con valor de retorno void
+    if (tiene_valor && tipo_es_void(exp_return)) {
+        char error_msg[256];
+        snprintf(error_msg, sizeof(error_msg),
+                "No se ignora el valor de retorno void como deberia ser");
+        registrar_error(ERROR_SEMANTICO, error_msg, exp_return->linea, exp_return->columna);
+    }
+    
+    return OK;
+}
+
+// ====== REGISTRAR SÍMBOLOS Y ERRORES ======
 
 void registrar_variable(Info_General *var) {
-    
-    int error_detectado = validar_declaracion_variable(var->nombre, var->tipo, var->linea, var->columna);
-    if (error_detectado == 0) {
+    int error_detectado = validar_declaracion_variable(var);
+    if (error_detectado == OK) {
         // No había error: agregar la variable a la tabla de símbolos
         agregar_a_lista(g_TablaDeSimbolos[VARIABLES_DECLARADAS], var);
     } else {
         // La validación ya registró el error semántico; liberar la estructura.
         destruir_generico(var);
     }
-    
 }
 
 void registrar_funcion(Info_General *func) {
-
     // Si ya existe una definición previa y esta es solo una declaración,
     // ignorar la nueva declaración (no registrar, no crear error).
     if (func && func->nombre) {
-        Info_General *existente = buscar_funcion(func->nombre);
+        Info_General *existente = buscar_funcion(func);
         if (existente) {
             // ya existe una definicion previa -> si la nueva es solo declaracion, ignorar
             if (existente->esDefinicion && !func->esDefinicion) {
@@ -44,17 +329,20 @@ void registrar_funcion(Info_General *func) {
         }
     }
 
-    int error_detectado = validar_declaracion_funcion(func->nombre, func->tipo, func->lista_parametros, func->esDefinicion, func->linea, func->columna);
-    if (error_detectado == 0) {
+    int error_detectado = validar_declaracion_funcion(func);
+    if (error_detectado == OK) {
         agregar_a_lista(g_TablaDeSimbolos[FUNCIONES_DECLARADAS], func);
 
-        Info_General *primer_param = (Info_General*)func->lista_parametros->inicio->dato;
-        if(primer_param->tipo.tipo != TIPO_VOID){
-            Nodo *actual = func->lista_parametros->inicio;
-            while (actual){
-                Info_General *var = (Info_General*)actual->dato;
-                agregar_a_lista(g_TablaDeSimbolos[VARIABLES_PARAMETROS], var);
-                actual = actual->siguiente;
+        // Agregar parámetros a la tabla si no son void
+        if (func->lista_parametros && func->lista_parametros->cantidad > 0) {
+            Info_General *primer_param = (Info_General*)func->lista_parametros->inicio->dato;
+            if (primer_param->tipo.tipo != TIPO_VOID) {
+                Nodo *actual = func->lista_parametros->inicio;
+                while (actual) {
+                    Info_General *var = (Info_General*)actual->dato;
+                    agregar_a_lista(g_TablaDeSimbolos[VARIABLES_PARAMETROS], var);
+                    actual = actual->siguiente;
+                }
             }
         }
     } else {
@@ -64,7 +352,7 @@ void registrar_funcion(Info_General *func) {
 }
 
 void registrar_error(TipoDeError tipo_error, const char *mensaje_error, int linea, int columna) {
-    TipoDeDato tipo_vacio = {TIPO_NO_CORRESPONDE, 0, 0, 0, 0, 0};
+    TipoDeDato tipo_vacio = {TIPO_NO_CORRESPONDE, 0, 0, 0, 0, 0, 0, 0};
     Info_General *error = generar_info_general(mensaje_error, tipo_vacio, 0, NULL, linea, columna);
     
     agregar_a_lista(g_ListadosDeErrores[tipo_error], error);
@@ -78,8 +366,6 @@ void registrar_lista_variables(TipoDeDato tipo_gral, Lista *lista_variables){
         tipo_temp.esPuntero = var->tipo.esPuntero;
 
         var->tipo = tipo_temp;
-        //printf("linea: %d, columna: %d ==== ",var->linea, var->columna );
-        //printf("var nombre '%s', tipo '%d', tipo_gral '%d'\n", var->nombre, var->tipo.tipo, tipo_gral.tipo);
 
         registrar_variable(var);
 
