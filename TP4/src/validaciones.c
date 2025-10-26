@@ -24,17 +24,24 @@ Info_General* buscar_variable(const char *nombre) {
     return NULL;
 }
 
+/* buscar_funcion: busca por nombre pero PRIORIZA una entrada que sea DEFINICIÓN.
+   Esto evita que una declaración previa "oculte" una definición posterior al
+   decidir si una nueva definición es una redefinición. */
 Info_General* buscar_funcion(const char *nombre) {
     if (!nombre) return NULL;
     Nodo *actual = g_TablaDeSimbolos[FUNCIONES_DECLARADAS]->inicio;
+    Info_General *first_match = NULL;
     while (actual != NULL) {
         Info_General *func = (Info_General *)actual->dato;
         if (strcmp(func->nombre, nombre) == 0) {
-            return func;
+            if (func->esDefinicion) {
+                return func; /* preferir definiciones */
+            }
+            if (!first_match) first_match = func; /* registrar primera declaración encontrada */
         }
         actual = actual->siguiente;
     }
-    return NULL;
+    return first_match;
 }
 
 // ====== FUNCIONES DE VALIDACIÓN BÁSICAS ======
@@ -140,6 +147,7 @@ int validar_operacion_multiplicacion(TipoDeDato tipo_izq, TipoDeDato tipo_der,
         registrar_error(ERROR_SEMANTICO, error_msg, linea, columna);
         return TIPOS_DE_DATOS_INVALIDOS;
     }
+    return 0;
 }
 
 // ====== VALIDACIÓN 2: CONTROL DE DECLARACIÓN DE SÍMBOLOS ======
@@ -149,7 +157,7 @@ int validar_declaracion_variable(const char *nombre, TipoDeDato tipo,
     Info_General *var_existente = buscar_variable(nombre);
     Info_General *func_existente = buscar_funcion(nombre);
     
-    // Caso 2.2: Redeclaración con tipo diferente de símbolo
+    // Caso 2.2: Redeclaración con tipo diferente de símbolo (ya existe función)
     if (func_existente) {
         char error_msg[512];
         snprintf(error_msg, sizeof(error_msg),
@@ -194,6 +202,7 @@ int validar_declaracion_variable(const char *nombre, TipoDeDato tipo,
             return REDECLARACION_IDENTIFICADOR_MISMO_TIPO_MISMOS_DATOS;
         }
     }
+    return 0;
 }
 
 int validar_declaracion_funcion(const char *nombre, TipoDeDato tipo_retorno,
@@ -202,7 +211,7 @@ int validar_declaracion_funcion(const char *nombre, TipoDeDato tipo_retorno,
     Info_General *var_existente = buscar_variable(nombre);
     Info_General *func_existente = buscar_funcion(nombre);
     
-    // Caso 2.2: Redeclaración con tipo diferente de símbolo
+    // Caso 2.2: Redeclaración con tipo diferente de símbolo (ya existe variable)
     if (var_existente) {
         char error_msg[512];
         char *tipo_str = print_tipo_de_dato(var_existente->tipo);
@@ -238,21 +247,27 @@ int validar_declaracion_funcion(const char *nombre, TipoDeDato tipo_retorno,
             return REDECLARACION_IDENTIFICADOR_TIPO_DIFERENTE;
         }
         // Caso 2.5: Redefinición de función (si es definición y ya existe una definición)
-        else if (es_definicion && func_existente->esDefinicion) {
-            char error_msg[512];
-            char *tipo_str = print_tipo_de_dato(func_existente->tipo);
-            
-            snprintf(error_msg, sizeof(error_msg),
-                    "Redefinicion de '%s'\n"
-                    "Nota: la definicion previa de '%s' es de tipo '%s': %u:%u",
-                    nombre, nombre, tipo_str,
-                    func_existente->linea, func_existente->columna);
-            
-            free(tipo_str);
-            registrar_error(ERROR_SEMANTICO, error_msg, linea, columna);
-            return REDEFINICION_FUNCION;
+        else if (es_definicion) {
+            /* Si existe YA una definición para este nombre, es redefinición.
+               buscar_funcion prioriza definiciones, por lo que func_existente->esDefinicion
+               será true en ese caso y detectaremos la redefinición aquí. */
+            if (func_existente->esDefinicion) {
+                char error_msg[512];
+                char *tipo_str = print_tipo_de_dato(func_existente->tipo);
+                
+                snprintf(error_msg, sizeof(error_msg),
+                        "Redefinicion de '%s'\n"
+                        "Nota: la definicion previa de '%s' es de tipo '%s': %u:%u",
+                        nombre, nombre, tipo_str,
+                        func_existente->linea, func_existente->columna);
+                
+                free(tipo_str);
+                registrar_error(ERROR_SEMANTICO, error_msg, linea, columna);
+                return REDEFINICION_FUNCION;
+            }
         }
     }
+    return 0;
 }
 
 // ====== VALIDACIÓN 3: INVOCACIÓN DE FUNCIONES ======
@@ -265,6 +280,7 @@ int validar_uso_identificador(const char *nombre, unsigned int linea, unsigned i
         registrar_error(ERROR_SEMANTICO, error_msg, linea, columna);
         return IDENTIFICADOR_SIN_DECLARAR;
     }
+    return 0;
 }
 
 int validar_invocacion_funcion(const char *nombre, Lista *argumentos,
@@ -294,7 +310,7 @@ int validar_invocacion_funcion(const char *nombre, Lista *argumentos,
     if (func) {
         // Contar argumentos y parámetros
         unsigned int num_argumentos = argumentos ? argumentos->cantidad : 0;
-        unsigned int num_parametros = func->lista_parametros->cantidad ? func->lista_parametros->cantidad : 0;
+        unsigned int num_parametros = (func->lista_parametros && func->lista_parametros->cantidad) ? func->lista_parametros->cantidad : 0;
         
         // Caso 3.3: Menos argumentos
         if (num_argumentos < num_parametros) {
@@ -318,8 +334,9 @@ int validar_invocacion_funcion(const char *nombre, Lista *argumentos,
         }
         
         // Caso 3.5: Validar tipos de argumentos (implementación simplificada)
-        //FALTA CONSTRUIR
+        // FALTA CONSTRUIR
     }
+    return 0;
 }
 
 // ====== VALIDACIÓN 4: ASIGNACIÓN ======
@@ -334,11 +351,12 @@ int validar_lvalue(Info_General* var, int linea, unsigned int columna) {
         registrar_error(ERROR_SEMANTICO, error_msg, linea, columna);
         return ASIGNACION_L_VALUE_NO_MODIFICABLE;
     }
+    return 0;
 }
 
 int validar_asignacion(Info_General *var_izq, TipoDeDato tipo_der, int es_inicializacion,
                        unsigned int linea, unsigned int columna) {
-    if (!var_izq) return;
+    if (!var_izq) return 0;
     
     // Caso 4.2: Asignación a variable const (no en inicialización)
     if (!es_inicializacion && var_izq->tipo.esConst) {
@@ -365,6 +383,7 @@ int validar_asignacion(Info_General *var_izq, TipoDeDato tipo_der, int es_inicia
         registrar_error(ERROR_SEMANTICO, error_msg, linea, columna);
         return INICIALIZACION_VARIABLE_NO_COMPATIBLE;
     }
+    return 0;
 }
 
 // ====== VALIDACIÓN 5: SENTENCIAS RETURN ======
@@ -406,6 +425,7 @@ int validar_sentencia_return(TipoDeDato tipo_retorno_funcion, TipoDeDato tipo_ex
                 "No se ignora el valor de retorno void como deberia ser");
         registrar_error(ERROR_SEMANTICO, error_msg, linea, columna);
     }
+    return 0;
 }
 
 // ====== FUNCIONES AUXILIARES (compatibilidad con código existente) ======
