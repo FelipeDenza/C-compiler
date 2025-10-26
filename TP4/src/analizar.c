@@ -32,7 +32,8 @@ int validar_declaracion_variable(Info_General *var) {
     // Caso 2.2: Redeclaración con tipo diferente de símbolo (ya existe función)
     if (es_conflicto_variable_con_funcion(var)) {
         Info_General *func_existente = buscar_funcion(var);
-        char error_msg[512];
+        if (!func_existente) func_existente = var;
+        char error_msg[5012];
         snprintf(error_msg, sizeof(error_msg),
                 "'%s' redeclarado como un tipo diferente de simbolo\n"
                 "Nota: la declaracion previa de '%s' es de tipo 'funcion': %u:%u",

@@ -11,7 +11,7 @@ int dentro_de_funcion = 0;
 // ====== FUNCIONES DE BÚSQUEDA ======
 
 Info_General* buscar_variable(Info_General* exp) {
-    const char *nombre = exp->nombre;
+    char *nombre = strdup(exp->nombre);
     if (!nombre) return NULL;
     Nodo *actual = g_TablaDeSimbolos[VARIABLES_DECLARADAS]->inicio;
     while (actual != NULL) {
@@ -25,7 +25,7 @@ Info_General* buscar_variable(Info_General* exp) {
 }
 
 Info_General* buscar_funcion(Info_General* exp) {
-    const char *nombre = exp->nombre;
+    char *nombre = strdup(exp->nombre);
     if (!nombre) return NULL;
     Nodo *actual = g_TablaDeSimbolos[FUNCIONES_DECLARADAS]->inicio;
     Info_General *first_match = NULL;
@@ -47,21 +47,22 @@ Info_General* buscar_funcion(Info_General* exp) {
 // Validaciones de existencia
 
 int existe_variable(Info_General *exp) {
-    const char *nombre = exp->nombre;
-    if (buscar_variable(!nombre) ) return IDENTIFICADOR_SIN_DECLARAR;
-    return buscar_variable(nombre) != NULL;
+    char *nombre = strdup(exp->nombre);
+    //if (buscar_variable(!exp) ) return IDENTIFICADOR_SIN_DECLARAR;
+    return buscar_variable(exp) != NULL;
     return OK;
 }
 
 int existe_funcion(Info_General *exp) {
-    const char *nombre = exp->nombre;
-    if (buscar_funcion(!nombre)) return IDENTIFICADOR_SIN_DECLARAR;
+    char *nombre = strdup(exp->nombre);
+    //if (buscar_funcion(!nombre)) return IDENTIFICADOR_SIN_DECLARAR;
+    if (!buscar_funcion(exp)) return IDENTIFICADOR_SIN_DECLARAR;
     return OK;
 }
 
 int existe_simbolo(Info_General *exp) {
-    const char *nombre = exp->nombre;
-    return existe_variable(nombre) || existe_funcion(nombre);
+    char *nombre = strdup(exp->nombre);
+    return existe_variable(exp) || existe_funcion(exp);
 }
 
 // Comparación de tipos
@@ -124,56 +125,56 @@ int es_lvalue_modificable(Info_General* exp) {
 // Verificaciones específicas para variables
 
 int es_redeclaracion_variable_mismo_tipo(Info_General* exp) {
-    const char *nombre = exp->nombre;
+    char *nombre = strdup(exp->nombre);
     TipoDeDato tipo = exp->tipo;
-    Info_General *var_existente = buscar_variable(nombre);
+    Info_General *var_existente = buscar_variable(exp);
     if (!var_existente) return FALSE;
     return tipos_son_identicos(var_existente, exp);
 }
 
 int es_redeclaracion_variable_distinto_tipo(Info_General* exp) {
-    const char *nombre = exp->nombre;
+    char *nombre = strdup(exp->nombre);
     TipoDeDato tipo = exp->tipo;
-    Info_General *var_existente = buscar_variable(nombre);
+    Info_General *var_existente = buscar_variable(exp);
     if (!var_existente) return FALSE;
     return !tipos_son_identicos(var_existente, exp);
 }
 
 int es_conflicto_variable_con_funcion(Info_General *exp) {
-    const char *nombre = exp->nombre;
-    return existe_funcion(nombre);
+    char *nombre = strdup(exp->nombre);
+    return existe_funcion(exp);
 }
 
 // Verificaciones específicas para funciones
 
 int es_redeclaracion_funcion_mismo_tipo(Info_General *exp) {
-    const char *nombre = exp->nombre;
+    char *nombre = strdup(exp->nombre);
     TipoDeDato tipo = exp->tipo;
-    Info_General *func_existente = buscar_funcion(nombre);
+    Info_General *func_existente = buscar_funcion(exp);
     if (!func_existente) return FALSE;
     return tipos_son_identicos(func_existente, exp);
 }
 
 int es_redeclaracion_funcion_distinto_tipo(Info_General *exp) {
-    const char *nombre = exp->nombre;
+    char *nombre = strdup(exp->nombre);
     TipoDeDato tipo = exp->tipo;
-    Info_General *func_existente = buscar_funcion(nombre);
+    Info_General *func_existente = buscar_funcion(exp);
     if (!func_existente) return FALSE;
     return !tipos_son_identicos(func_existente,exp);
 }
 
 int es_redefinicion_funcion(Info_General *exp) {
-    const char *nombre = exp->nombre;
+    char *nombre = strdup(exp->nombre);
     int es_definicion = exp->esDefinicion;
     if (!es_definicion) return FALSE;
-    Info_General *func_existente = buscar_funcion(nombre);
+    Info_General *func_existente = buscar_funcion(exp);
     if (!func_existente) return FALSE;
     return func_existente->esDefinicion;
 }
 
 int es_conflicto_funcion_con_variable(Info_General *exp) {
-    const char *nombre = exp->nombre;
-    return existe_variable(nombre);
+    //char *nombre = strdup(exp->nombre);
+    return existe_variable(exp);
 }
 
 // Verificaciones de invocación
