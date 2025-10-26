@@ -50,7 +50,7 @@ BOOLEANO es_lvalue_modificable(Info_General* exp);
 
 BOOLEANO es_redeclaracion_variable_mismo_tipo(Info_General* exp);
 BOOLEANO es_redeclaracion_variable_distinto_tipo(Info_General* exp);
-TErrorSemantico es_conflicto_variable_con_funcion(Info_General *exp);
+BOOLEANO es_conflicto_variable_con_funcion(Info_General *exp);
 
 // Verificaciones específicas para funciones
 

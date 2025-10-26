@@ -44,11 +44,11 @@ Info_General* buscar_funcion(Info_General* exp) {
 // Validaciones de existencia
 
 TErrorSemantico existe_variable(Info_General *exp) {
-    return buscar_variable(exp) ? OK : IDENTIFICADOR_SIN_DECLARAR;
+    return !buscar_variable(exp) ? IDENTIFICADOR_SIN_DECLARAR : OK;
 }
 
 TErrorSemantico existe_funcion(Info_General *exp) {
-    return buscar_funcion(exp) ? OK : IDENTIFICADOR_SIN_DECLARAR;
+    return buscar_funcion(exp) == NULL ? IDENTIFICADOR_SIN_DECLARAR : OK;
 }
 
 TErrorSemantico existe_simbolo(Info_General *exp) {
@@ -128,11 +128,11 @@ BOOLEANO es_redeclaracion_variable_mismo_tipo(Info_General* exp) {
 BOOLEANO es_redeclaracion_variable_distinto_tipo(Info_General* exp) {
     Info_General *var_existente = buscar_variable(exp);
     if (!var_existente) return FALSE;
-    return !tipos_son_identicos(var_existente, exp);
+    return tipos_son_identicos(var_existente, exp);
 }
 
-TErrorSemantico es_conflicto_variable_con_funcion(Info_General *exp) {
-    return existe_funcion(exp);
+BOOLEANO es_conflicto_variable_con_funcion(Info_General *exp) {
+    return existe_funcion(exp) == OK; // Si existe una funcion da error
 }
 
 // Verificaciones específicas para funciones
