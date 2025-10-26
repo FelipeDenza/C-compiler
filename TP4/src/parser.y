@@ -97,6 +97,7 @@ declaracion_funcion
         registrar_funcion(func);
         destruir_generico($2);
     }
+    ;
 
 
 cuerpo_funcion

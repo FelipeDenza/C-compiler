@@ -3,6 +3,7 @@
 #include <general.h>
 #include <gestion_memoria.h>
 #include <parser.tab.h>
+#include <analizar.h> 
 //#include "headers/parser.h"
 
 // Actualizar ubicación
