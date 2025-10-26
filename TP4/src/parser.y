@@ -160,6 +160,9 @@ especificador_tipo
         $$.esShort = $2.esShort;
         $$.esLong = $2.esLong;
       }
+    | modificadores_tipo {   /* <- nueva alternativa: p.e. 'unsigned long' */
+        $$ = $1;
+      }
     ;
 
 tipo_base
