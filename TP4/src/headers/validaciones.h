@@ -25,45 +25,52 @@ typedef enum {
 } TErrorSemantico;
 
 // ====== FUNCIONES DE BÚSQUEDA ======
-Info_General* buscar_variable(Info_General *exp);
-Info_General* buscar_funcion(Info_General *exp);
+
+Info_General *buscar_en_TS(TipoDeTablaSimbolos indice_lista, Info_General *buscado);
+Info_General* buscar_variable(Info_General* exp);
+Info_General* buscar_funcion(Info_General* exp);
 
 // ====== FUNCIONES DE VALIDACIÓN ATÓMICAS ======
-// Solo verifican una condición y retornan TRUE/FALSE
 
 // Validaciones de existencia
-int existe_variable(Info_General *exp);
-int existe_funcion(Info_General *exp);
-int existe_simbolo(Info_General *exp);
+
+TErrorSemantico existe_variable(Info_General *exp);
+TErrorSemantico existe_funcion(Info_General *exp);
+TErrorSemantico existe_simbolo(Info_General *exp);
 
 // Comparación de tipos
-int tipos_son_compatibles(Info_General* tipo1, Info_General* tipo2);
-int tipos_son_identicos(Info_General* tipo1, Info_General* tipo2);
-int tipo_es_aritmetico(Info_General* tipo);
-int tipo_es_void(Info_General* tipo);
-int es_lvalue_modificable(Info_General* tipo);
+
+BOOLEANO tipo_es_aritmetico(Info_General* exp);
+BOOLEANO tipo_es_void(Info_General* exp);
+BOOLEANO tipos_son_identicos(Info_General* exp1, Info_General* exp2);
+BOOLEANO tipos_son_compatibles(Info_General* exp1, Info_General* exp2);
+BOOLEANO es_lvalue_modificable(Info_General* exp);
 
 // Verificaciones específicas para variables
-int es_redeclaracion_variable_mismo_tipo(Info_General* exp);
-int es_redeclaracion_variable_distinto_tipo(Info_General* exp);
-int es_conflicto_variable_con_funcion(Info_General *exp);
+
+BOOLEANO es_redeclaracion_variable_mismo_tipo(Info_General* exp);
+BOOLEANO es_redeclaracion_variable_distinto_tipo(Info_General* exp);
+TErrorSemantico es_conflicto_variable_con_funcion(Info_General *exp);
 
 // Verificaciones específicas para funciones
-int es_redeclaracion_funcion_mismo_tipo(Info_General *exp);
-int es_redeclaracion_funcion_distinto_tipo(Info_General *exp);
-int es_redefinicion_funcion(Info_General *exp);
-int es_conflicto_funcion_con_variable(Info_General *exp);
+
+BOOLEANO es_redeclaracion_funcion_mismo_tipo(Info_General *exp);
+BOOLEANO es_redeclaracion_funcion_distinto_tipo(Info_General *exp);
+BOOLEANO es_redefinicion_funcion(Info_General *exp);
+BOOLEANO es_conflicto_funcion_con_variable(Info_General *exp);
 
 // Verificaciones de invocación
-int tiene_cantidad_correcta_argumentos(Info_General *func);
-int es_funcion_invocable(Info_General *info);
+
+TErrorSemantico tiene_cantidad_correcta_argumentos(Info_General *func);
+BOOLEANO es_funcion_invocable(Info_General *func);
 
 // Verificaciones de asignación
-int es_asignacion_a_const(Info_General *var);
-int son_tipos_compatibles_para_asignacion(Info_General* tipo_izq, Info_General* tipo_der);
+
+BOOLEANO es_asignacion_a_const(Info_General *var);
+BOOLEANO son_tipos_compatibles_para_asignacion(Info_General* tipo_izq, Info_General* tipo_der);
 
 // Verificaciones de return
-//int return_tiene_valor_correcto(TipoDeDato tipo_func, TipoDeDato tipo_expr, int tiene_valor);
+BOOLEANO return_tiene_valor_correcto(Info_General* tipo_func, Info_General* tipo_expr, int tiene_valor);
 
 // Variables globales para contexto actual
 extern Info_General *funcion_actual;

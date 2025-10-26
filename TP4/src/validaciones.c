@@ -10,76 +10,69 @@ int dentro_de_funcion = 0;
 
 // ====== FUNCIONES DE BÚSQUEDA ======
 
-Info_General* buscar_variable(Info_General* exp) {
-    char *nombre = strdup(exp->nombre);
-    if (!nombre) return NULL;
-    Nodo *actual = g_TablaDeSimbolos[VARIABLES_DECLARADAS]->inicio;
-    while (actual != NULL) {
-        Info_General *var = (Info_General *)actual->dato;
-        if (strcmp(var->nombre, nombre) == 0) {
-            return var;
+Info_General *buscar_en_TS(TipoDeTablaSimbolos indice_lista, Info_General *buscado){
+    if(!buscado->nombre)
+        return NULL;
+    Nodo *actual = g_TablaDeSimbolos[indice_lista]->inicio;
+    Info_General *primer_match = NULL;
+    while (actual){
+        Info_General *info_gral_actual = (Info_General *)actual->dato;
+        if( ! strcmp( buscado->nombre, info_gral_actual->nombre )){ // strcmp da 0 cuando son iguales
+            if(indice_lista != FUNCIONES_DECLARADAS || info_gral_actual->esDefinicion)
+                return info_gral_actual; // devuelve inmediatamente si no es función o si es definición
+            if (!primer_match)
+                primer_match = info_gral_actual; // guarda la primera declaración encontrada
         }
         actual = actual->siguiente;
     }
-    return NULL;
+    return primer_match;
+}
+
+Info_General* buscar_variable(Info_General* exp) {
+    Info_General* var = buscar_en_TS(VARIABLES_DECLARADAS, exp);
+    if(!var)
+        var = buscar_en_TS(VARIABLES_PARAMETROS, exp);
+    return var;
 }
 
 Info_General* buscar_funcion(Info_General* exp) {
-    char *nombre = strdup(exp->nombre);
-    if (!nombre) return NULL;
-    Nodo *actual = g_TablaDeSimbolos[FUNCIONES_DECLARADAS]->inicio;
-    Info_General *first_match = NULL;
-    while (actual != NULL) {
-        Info_General *func = (Info_General *)actual->dato;
-        if (strcmp(func->nombre, nombre) == 0) {
-            if (func->esDefinicion) {
-                return func; /* preferir definiciones */
-            }
-            if (!first_match) first_match = func;
-        }
-        actual = actual->siguiente;
-    }
-    return first_match;
+    return buscar_en_TS(FUNCIONES_DECLARADAS, exp);
 }
 
 // ====== FUNCIONES DE VALIDACIÓN ATÓMICAS ======
 
 // Validaciones de existencia
 
-int existe_variable(Info_General *exp) {
-    char *nombre = strdup(exp->nombre);
-    //if (buscar_variable(!exp) ) return IDENTIFICADOR_SIN_DECLARAR;
-    return buscar_variable(exp) != NULL;
-    return OK;
+TErrorSemantico existe_variable(Info_General *exp) {
+    return buscar_variable(exp) ? OK : IDENTIFICADOR_SIN_DECLARAR;
 }
 
-int existe_funcion(Info_General *exp) {
-    char *nombre = strdup(exp->nombre);
-    //if (buscar_funcion(!nombre)) return IDENTIFICADOR_SIN_DECLARAR;
-    if (!buscar_funcion(exp)) return IDENTIFICADOR_SIN_DECLARAR;
-    return OK;
+TErrorSemantico existe_funcion(Info_General *exp) {
+    return buscar_funcion(exp) ? OK : IDENTIFICADOR_SIN_DECLARAR;
 }
 
-int existe_simbolo(Info_General *exp) {
-    char *nombre = strdup(exp->nombre);
-    return existe_variable(exp) || existe_funcion(exp);
+TErrorSemantico existe_simbolo(Info_General *exp) {
+    TErrorSemantico result = existe_variable(exp);
+    if (result != OK)
+        result = existe_funcion(exp);
+    return result;
 }
 
 // Comparación de tipos
 
-int tipo_es_aritmetico(Info_General* exp) {
+BOOLEANO tipo_es_aritmetico(Info_General* exp) {
     TipoDeDato tipo = exp->tipo;
     return tipo.tipo == TIPO_INT || tipo.tipo == TIPO_FLOAT || 
            tipo.tipo == TIPO_DOUBLE || tipo.tipo == TIPO_CHAR ||
            tipo.tipo == TIPO_SHORT;
 }
 
-int tipo_es_void(Info_General* exp) {
+BOOLEANO tipo_es_void(Info_General* exp) {
     TipoDeDato tipo = exp->tipo;
     return tipo.tipo == TIPO_VOID && !tipo.esPuntero;
 }
 
-int tipos_son_identicos(Info_General* exp1, Info_General* exp2) {
+BOOLEANO tipos_son_identicos(Info_General* exp1, Info_General* exp2) {
     TipoDeDato tipo1 = exp1->tipo;
     TipoDeDato tipo2 = exp2->tipo;
     if (tipo1.tipo != tipo2.tipo) return FALSE;
@@ -93,7 +86,7 @@ int tipos_son_identicos(Info_General* exp1, Info_General* exp2) {
     return TRUE;
 }
 
-int tipos_son_compatibles(Info_General* exp1, Info_General* exp2) {
+BOOLEANO tipos_son_compatibles(Info_General* exp1, Info_General* exp2) {
     Info_General* tipo1 = exp1;
     Info_General* tipo2 = exp2;
     if (tipos_son_identicos(tipo1, tipo2)) return TRUE;
@@ -108,113 +101,106 @@ int tipos_son_compatibles(Info_General* exp1, Info_General* exp2) {
     }
     
     if (tipo1->tipo.esArray && tipo2->tipo.esPuntero) {
-        Info_General* temp = tipo1;
+        Info_General* temp = duplicar_info_general(tipo1);
         temp->tipo.esArray = 0;
         temp->tipo.esPuntero = 1;
-        return tipos_son_compatibles(temp, tipo2);
+        int result = tipos_son_compatibles(temp, tipo2);
+        destruir_generico(temp);
+        return result;
     }
     
     return FALSE;
 }
 
-int es_lvalue_modificable(Info_General* exp) {
+BOOLEANO es_lvalue_modificable(Info_General* exp) {
     TipoDeDato tipo = exp->tipo;
     return !tipo.esConst && !tipo.esPuntero && !tipo.esArray;
 }
 
 // Verificaciones específicas para variables
 
-int es_redeclaracion_variable_mismo_tipo(Info_General* exp) {
-    char *nombre = strdup(exp->nombre);
-    TipoDeDato tipo = exp->tipo;
+BOOLEANO es_redeclaracion_variable_mismo_tipo(Info_General* exp) {
     Info_General *var_existente = buscar_variable(exp);
     if (!var_existente) return FALSE;
     return tipos_son_identicos(var_existente, exp);
 }
 
-int es_redeclaracion_variable_distinto_tipo(Info_General* exp) {
-    char *nombre = strdup(exp->nombre);
-    TipoDeDato tipo = exp->tipo;
+BOOLEANO es_redeclaracion_variable_distinto_tipo(Info_General* exp) {
     Info_General *var_existente = buscar_variable(exp);
     if (!var_existente) return FALSE;
     return !tipos_son_identicos(var_existente, exp);
 }
 
-int es_conflicto_variable_con_funcion(Info_General *exp) {
-    char *nombre = strdup(exp->nombre);
+TErrorSemantico es_conflicto_variable_con_funcion(Info_General *exp) {
     return existe_funcion(exp);
 }
 
 // Verificaciones específicas para funciones
 
-int es_redeclaracion_funcion_mismo_tipo(Info_General *exp) {
-    char *nombre = strdup(exp->nombre);
-    TipoDeDato tipo = exp->tipo;
+BOOLEANO es_redeclaracion_funcion_mismo_tipo(Info_General *exp) {
     Info_General *func_existente = buscar_funcion(exp);
     if (!func_existente) return FALSE;
     return tipos_son_identicos(func_existente, exp);
 }
 
-int es_redeclaracion_funcion_distinto_tipo(Info_General *exp) {
-    char *nombre = strdup(exp->nombre);
-    TipoDeDato tipo = exp->tipo;
+BOOLEANO es_redeclaracion_funcion_distinto_tipo(Info_General *exp) {
     Info_General *func_existente = buscar_funcion(exp);
     if (!func_existente) return FALSE;
     return !tipos_son_identicos(func_existente,exp);
 }
 
-int es_redefinicion_funcion(Info_General *exp) {
-    char *nombre = strdup(exp->nombre);
-    int es_definicion = exp->esDefinicion;
-    if (!es_definicion) return FALSE;
+BOOLEANO es_redefinicion_funcion(Info_General *exp) {
+    if (!exp->esDefinicion) 
+        return FALSE;
     Info_General *func_existente = buscar_funcion(exp);
-    if (!func_existente) return FALSE;
+    if (!func_existente) 
+        return FALSE;
     return func_existente->esDefinicion;
 }
 
-int es_conflicto_funcion_con_variable(Info_General *exp) {
-    //char *nombre = strdup(exp->nombre);
-    return existe_variable(exp);
+BOOLEANO es_conflicto_funcion_con_variable(Info_General *exp) {
+    return existe_variable(exp) ? FALSE : TRUE;
 }
 
 // Verificaciones de invocación
 
-int tiene_cantidad_correcta_argumentos(Info_General *func) {
-    const char *nombre = func->nombre;
-    Info_General *existe_funcion = buscar_funcion(func);
-    if (!existe_funcion)
-    {
+TErrorSemantico tiene_cantidad_correcta_argumentos(Info_General *func) {
+    Info_General *func_existente = buscar_funcion(func);
+    if (! func_existente)
         return IDENTIFICADOR_SIN_DECLARAR;
-    }
-    if (!func || !func->lista_parametros) return INVOCACION_INCORRECTA;
-    unsigned int num_args = func->lista_parametros->cantidad;
-    unsigned int num_parametros = func->lista_parametros->cantidad;
-    if (num_args < num_parametros) return INVOCACION_FUNCION_MENOS_ARGUMENTOS;
-    if (num_args > num_parametros) return INVOCACION_FUNCION_MAS_ARGUMENTOS;
-    return num_args == num_parametros;
+    return func_existente->lista_parametros->cantidad == func->lista_parametros->cantidad 
+            ? OK 
+            : INVOCACION_INCORRECTA
+        ;
 }
+/* ????????????????????
+unsigned int num_args       = func->lista_parametros->cantidad;
+unsigned int num_parametros = func->lista_parametros->cantidad;
+if (num_args < num_parametros) return INVOCACION_FUNCION_MENOS_ARGUMENTOS;
+if (num_args > num_parametros) return INVOCACION_FUNCION_MAS_ARGUMENTOS;
+*/
 
-int es_funcion_invocable(Info_General *info) {
-    if (!info) return FALSE;
+BOOLEANO es_funcion_invocable(Info_General *func) {
+    if (!func) return FALSE;
     // Es invocable si tiene lista de parámetros (incluso vacía) != NULL
-    return info->lista_parametros != NULL;
+    return func->lista_parametros != NULL;
 }
 
 // Verificaciones de asignación
 
-int es_asignacion_a_const(Info_General *var) {
+BOOLEANO es_asignacion_a_const(Info_General *var) {
     if (!var) return FALSE;
     return var->tipo.esConst;
 }
 
-int son_tipos_compatibles_para_asignacion(Info_General* tipo_izq, Info_General* tipo_der) {
+BOOLEANO son_tipos_compatibles_para_asignacion(Info_General* tipo_izq, Info_General* tipo_der) {
     return tipos_son_compatibles(tipo_izq, tipo_der);
 }
 
 // Verificaciones de return
 
 //CHECK ESTA ULTIMA FUNCION, TENEMOS QUE VER LA FORMA DE TENER EL VALOR DEL RETURN
-int return_tiene_valor_correcto(Info_General* tipo_func, Info_General* tipo_expr, int tiene_valor) {
+BOOLEANO return_tiene_valor_correcto(Info_General* tipo_func, Info_General* tipo_expr, int tiene_valor) {
     // Si la función retorna void, el return no debe tener valor
     if (tipo_es_void(tipo_func)) {
         return !tiene_valor;
