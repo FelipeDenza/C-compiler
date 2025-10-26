@@ -21,59 +21,49 @@ typedef enum {
     ASIGNACION_L_VALUE_NO_MODIFICABLE,
     RETURN_SIN_VALOR,
     RETURN_TIPO_INCORRECTO,
+    OK
 } TErrorSemantico;
 
 // ====== FUNCIONES DE BÚSQUEDA ======
-Info_General* buscar_variable(const char *nombre);
-Info_General* buscar_funcion(const char *nombre);
+Info_General* buscar_variable(Info_General *exp);
+Info_General* buscar_funcion(Info_General *exp);
 
-// ====== FUNCIONES DE VALIDACIÓN ======
-// Validaciones básicas
-int validar_redeclaracion_variable(const char *nombre);
-int validar_redeclaracion_funcion(const char *nombre);
-int validar_nombre_en_uso(const char *nombre);
-int validar_variable_no_declarada(const char *nombre);
-int validar_funcion_no_declarada(const char *nombre);
+// ====== FUNCIONES DE VALIDACIÓN ATÓMICAS ======
+// Solo verifican una condición y retornan TRUE/FALSE
+
+// Validaciones de existencia
+int existe_variable(Info_General *exp);
+int existe_funcion(Info_General *exp);
+int existe_simbolo(Info_General *exp);
 
 // Comparación de tipos
-int tipos_son_compatibles(TipoDeDato tipo1, TipoDeDato tipo2);
-int tipos_son_identicos(TipoDeDato tipo1, TipoDeDato tipo2);
-int tipo_es_aritmetico(TipoDeDato tipo);
-int tipo_es_void(TipoDeDato tipo);
+int tipos_son_compatibles(Info_General* tipo1, Info_General* tipo2);
+int tipos_son_identicos(Info_General* tipo1, Info_General* tipo2);
+int tipo_es_aritmetico(Info_General* tipo);
+int tipo_es_void(Info_General* tipo);
+int es_lvalue_modificable(Info_General* tipo);
 
-// ====== VALIDACIONES SEMÁNTICAS COMPLETAS ======
+// Verificaciones específicas para variables
+int es_redeclaracion_variable_mismo_tipo(Info_General* exp);
+int es_redeclaracion_variable_distinto_tipo(Info_General* exp);
+int es_conflicto_variable_con_funcion(Info_General *exp);
 
-// 1. Control de tipos en operador de multiplicación
-int validar_operacion_multiplicacion(TipoDeDato tipo_izq, TipoDeDato tipo_der, 
-                                       unsigned int linea, unsigned int columna);
+// Verificaciones específicas para funciones
+int es_redeclaracion_funcion_mismo_tipo(Info_General *exp);
+int es_redeclaracion_funcion_distinto_tipo(Info_General *exp);
+int es_redefinicion_funcion(Info_General *exp);
+int es_conflicto_funcion_con_variable(Info_General *exp);
 
-// 2. Control de declaración de símbolos
-int validar_declaracion_variable(const char *nombre, TipoDeDato tipo,
-                                  unsigned int linea, unsigned int columna);
-int validar_declaracion_funcion(const char *nombre, TipoDeDato tipo_retorno,
-                                 Lista *parametros, int es_definicion,
-                                 unsigned int linea, unsigned int columna);
+// Verificaciones de invocación
+int tiene_cantidad_correcta_argumentos(Info_General *func);
+int es_funcion_invocable(Info_General *info);
 
-// 3. Validación de invocación de funciones
-int validar_invocacion_funcion(const char *nombre, Lista *argumentos,
-                                unsigned int linea, unsigned int columna);
-int validar_uso_identificador(const char *nombre, unsigned int linea, unsigned int columna);
+// Verificaciones de asignación
+int es_asignacion_a_const(Info_General *var);
+int son_tipos_compatibles_para_asignacion(Info_General* tipo_izq, Info_General* tipo_der);
 
-// 4. Validación de asignación
-int validar_asignacion(Info_General *var_izq, TipoDeDato tipo_der, int es_inicializacion,
-                       unsigned int linea, unsigned int columna);
-int validar_lvalue(Info_General *var, int linea, unsigned int columna);
-
-// 5. Validación de return
-int validar_sentencia_return(TipoDeDato tipo_retorno_funcion, TipoDeDato tipo_expresion,
-                              int tiene_valor, unsigned int linea, unsigned int columna);
-
-// ====== FUNCIONES AUXILIARES DE REPORTE ======
-void validar_y_reportar_redeclaracion_variable(const char *nombre, 
-                                               unsigned int linea, unsigned int columna);
-void validar_y_reportar_conflicto_simbolo(const char *nombre, 
-                                          unsigned int linea, unsigned int columna, 
-                                          int es_funcion_nueva);
+// Verificaciones de return
+//int return_tiene_valor_correcto(TipoDeDato tipo_func, TipoDeDato tipo_expr, int tiene_valor);
 
 // Variables globales para contexto actual
 extern Info_General *funcion_actual;
