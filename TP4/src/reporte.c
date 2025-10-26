@@ -6,40 +6,43 @@
 // ====== FUNCIONES AUXILIARES ======
 
 char *print_tipo_de_dato(TipoDeDato tipo) {
-    int len = 256; // Buffer suficientemente grande
+    int len = 256;
     char *buffer = (char *)calloc(len, sizeof(char));
-    
+
     if (tipo.esConst) {
-        strcat(buffer, g_ModificadoresDeTipoStrings[MOD_CONST]);
-        strcat(buffer, " ");
+        strcat(buffer, "const ");
     }
     if (tipo.esUnsigned) {
-        strcat(buffer, g_ModificadoresDeTipoStrings[MOD_UNSIGNED]);
-        strcat(buffer, " ");
+        strcat(buffer, "unsigned ");
     }
     if (tipo.esShort) {
-        strcat(buffer, g_ModificadoresDeTipoStrings[MOD_SHORT]);
-        strcat(buffer, " ");
+        strcat(buffer, "short ");
     }
     if (tipo.esLong == 1) {
-        strcat(buffer, g_ModificadoresDeTipoStrings[MOD_LONG]);
-        strcat(buffer, " ");
+        strcat(buffer, "long ");
     } else if (tipo.esLong == 2) {
-        strcat(buffer, g_ModificadoresDeTipoStrings[MOD_LONG_LONG]);
-        strcat(buffer, " ");
+        strcat(buffer, "long long ");
     }
-    
-    // Tipo base
-    strcat(buffer, g_TipoDeDatoSimpleStrings[tipo.tipo]);
-    
+
+    /* Si el tipo base es int y ya tenemos short/long, no añadir "int".
+       Para otros tipos siempre concatenar el tipo base. */
+    if (!(tipo.tipo == TIPO_INT && (tipo.esShort || tipo.esLong > 0))) {
+        strcat(buffer, g_TipoDeDatoSimpleStrings[tipo.tipo]);
+    }
+
     if (tipo.esPuntero) {
-        strcat(buffer, " ");
-        strcat(buffer, g_ModificadoresDeTipoStrings[MOD_PUNTERO]);
+        strcat(buffer, " *");
     }
-    
+
+    /* eliminar espacios en blanco finales */
+    size_t bl = strlen(buffer);
+    while (bl > 0 && buffer[bl - 1] == ' ') {
+        buffer[--bl] = '\0';
+    }
+
     char *result = strdup(buffer);
     free(buffer);
-    
+
     return result;
 }
 
