@@ -52,6 +52,7 @@ static TipoDeDato tipo_actual;
 //%type <info_gral> declarador declarador_directo 
 %type <info_gral> declarador_variable declarador_funcion declaracion_funcion parametro
 %type <lista> lista_declaradores lista_parametros 
+%type <info_gral> declarador_variable_init
 //%type <cadena> identificador_opt
 
 %start programa
@@ -122,7 +123,7 @@ declaracion
     ;
 
 lista_declaradores
-    : declarador_variable {
+    : declarador_variable_init {
         // Solo registrar como variable si NO es función
         if (!$1->lista_parametros) {
             Info_General *var = duplicar_info_general($1);
@@ -130,12 +131,21 @@ lista_declaradores
         }
         free($1->nombre);
       }
-    | lista_declaradores ',' declarador_variable {
+    | lista_declaradores ',' declarador_variable_init {
         if (!$3->lista_parametros) {
             Info_General *var = duplicar_info_general($3);
             registrar_variable(var);
         }
         free($3->nombre);
+      }
+    ;
+
+declarador_variable_init
+    : declarador_variable { $$ = $1; }
+    | declarador_variable '=' expresion { 
+        /* opción mínima: aceptamos el inicializador sintácticamente y lo ignoramos semánticamente aquí.
+           Si quieres almacenar el valor inicial, amplía Info_General y guarda la expresion. */
+        $$ = $1;
       }
     ;
 
@@ -323,10 +333,12 @@ sentencia
     | sentencia_seleccion
     | sentencia_iteracion
     | sentencia_salto
+    | sentencia_etiquetada
     ;
 
 sentencia_expresion
     : expresion_opt ';'
+    | error ';' { yyerrok; }
     ;
 
 sentencia_compuesta
@@ -346,13 +358,23 @@ lista_declaraciones
 sentencia_seleccion
     : IF '(' expresion ')' sentencia
     | IF '(' expresion ')' sentencia ELSE sentencia
-    | SWITCH '(' expresion ')' sentencia
+    | SWITCH '(' expresion ')' sentencia_compuesta
     ;
 
 sentencia_iteracion
     : WHILE '(' expresion ')' sentencia
     | DO sentencia WHILE '(' expresion ')' ';'
     | FOR '(' expresion_opt ';' expresion_opt ';' expresion_opt ')' sentencia
+    ;
+
+sentencia_etiquetada
+    : IDENTIFICADOR ':' sentencia
+    /* permitir varias sentencias bajo un case/default y añadir recuperacion local */
+    | CASE expresion ':' lista_sentencias_opt
+    | DEFAULT ':' lista_sentencias_opt
+    /* recovery dentro de etiquetas para sincronizar en next-label o '}' */
+    | CASE error ':' { registrar_error(ERROR_SINTACTICO, "error en case", @2.first_line, @2.first_column); yyerrok; }
+    | DEFAULT error ':' { registrar_error(ERROR_SINTACTICO, "error en default", @2.first_line, @2.first_column); yyerrok; }
     ;
 
 sentencia_salto
