@@ -117,26 +117,19 @@ lista_sentencias
 
 declaracion
     : especificador_tipo lista_declaradores ';' {
-        tipo_actual = $1;
+        registrar_lista_variables($1, $2);
       }
     | especificador_tipo ';'
     ;
 
 lista_declaradores
     : declarador_variable_init {
-        // Solo registrar como variable si NO es función
-        if (!$1->lista_parametros) {
-            Info_General *var = duplicar_info_general($1);
-            registrar_variable(var);
-        }
-        free($1->nombre);
+        $$ = crear_lista(destruir_generico);
+        agregar_a_lista($$, $1);
       }
     | lista_declaradores ',' declarador_variable_init {
-        if (!$3->lista_parametros) {
-            Info_General *var = duplicar_info_general($3);
-            registrar_variable(var);
-        }
-        free($3->nombre);
+        $$ = $1;
+        agregar_a_lista($$, $3);
       }
     ;
 
@@ -334,6 +327,7 @@ sentencia
     | sentencia_iteracion
     | sentencia_salto
     | sentencia_etiquetada
+    | declaracion
     ;
 
 sentencia_expresion

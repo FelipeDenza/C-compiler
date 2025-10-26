@@ -69,3 +69,20 @@ void registrar_error(TipoDeError tipo_error, const char *mensaje_error, int line
     
     agregar_a_lista(g_ListadosDeErrores[tipo_error], error);
 }
+
+void registrar_lista_variables(TipoDeDato tipo_gral, Lista *lista_variables){
+    Nodo *actual = lista_variables->inicio;
+    while (actual){
+        Info_General *var = (Info_General*)actual->dato;
+        TipoDeDato tipo_temp = tipo_gral;
+        tipo_temp.esPuntero = var->tipo.esPuntero;
+
+        var->tipo = tipo_temp;
+        //printf("linea: %d, columna: %d ==== ",var->linea, var->columna );
+        //printf("var nombre '%s', tipo '%d', tipo_gral '%d'\n", var->nombre, var->tipo.tipo, tipo_gral.tipo);
+
+        registrar_variable(var);
+
+        actual = actual->siguiente;
+    }
+}
