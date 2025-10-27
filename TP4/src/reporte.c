@@ -6,8 +6,12 @@
 // ====== FUNCIONES AUXILIARES ======
 
 char *print_tipo_de_dato(TipoDeDato tipo) {
+    
     int len = 256;
     char *buffer = (char *)calloc(len, sizeof(char));
+    if (tipo.tipo == TIPO_NO_CORRESPONDE) {
+        return;
+    }
 
     if (tipo.esConst) {
         strcat(buffer, "const ");

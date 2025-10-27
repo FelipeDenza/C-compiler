@@ -51,7 +51,12 @@ static TipoDeDato tipo_actual;
 %type <tipo_dato> especificador_tipo tipo_base modificadores_tipo
 //%type <info_gral> declarador declarador_directo 
 %type <info_gral> declarador_variable declarador_funcion declaracion_funcion parametro
-%type <lista> lista_declaradores lista_parametros 
+%type <info_gral> expresion expresion_asignacion expresion_condicional
+%type <info_gral> expresion_or_logico expresion_and_logico expresion_igualdad
+%type <info_gral> expresion_relacional expresion_aditiva expresion_multiplicativa
+%type <info_gral> expresion_unaria expresion_postfijo expresion_primaria
+%type <info_gral> expresion_opt
+%type <lista> lista_declaradores lista_parametros lista_argumentos lista_argumentos_opt
 %type <info_gral> declarador_variable_init
 //%type <cadena> identificador_opt
 
@@ -61,7 +66,7 @@ static TipoDeDato tipo_actual;
 
 programa
     : lista_declaraciones_externas
-    | /* vacío */
+    | /* vacÃ­o */
     ;
 
 lista_declaraciones_externas
@@ -85,8 +90,15 @@ definicion_funcion
         $2->esDefinicion = 1;
         Info_General *func = duplicar_info_general($2);
         registrar_funcion(func);
+        
+        /* Establecer función actual para validaciones de return */
+        funcion_actual = func;
+        
         destruir_generico($2);
-      } cuerpo_funcion
+      } cuerpo_funcion {
+        /* Al terminar la función, limpiar función actual */
+        funcion_actual = NULL;
+      }
     ;
 declaracion_funcion
     : especificador_tipo declarador_funcion ';'{
@@ -106,7 +118,7 @@ cuerpo_funcion
 
 lista_sentencias_opt
     : lista_sentencias
-    | /* vacío */
+    | /* vacÃ­o */
     ;
 
 lista_sentencias
@@ -145,10 +157,10 @@ declarador_variable_init
         $$ = $1;
       }
     /* usar expresion_asignacion (assignment-expression) para que la coma
-       fuera del paréntesis actúe como separador de declaradores */
+       fuera del parÃ©ntesis actÃºe como separador de declaradores */
     | declarador_variable '=' expresion_asignacion {
         $$ = $1;
-        /* la expresion_asignacion se procesa semánticamente en acciones posteriores */
+        /* la expresion_asignacion se procesa semÃ¡nticamente en acciones posteriores */
       }
     ;
 
@@ -218,19 +230,19 @@ declarador_directo
         $$ = generar_info_general($1, tipo_actual, scope_actual, NULL, @1.first_line, @1.first_column); //TODO
         $$->nombre = strdup($1);
         $$->tipo = tipo_actual;
-        //$$->es_funcion = 0;  // Marca: aún no sabemos si es función
+        //$$->es_funcion = 0;  // Marca: aÃºn no sabemos si es funciÃ³n
         free($1);
       }
     | declarador_directo '(' lista_parametros ')' {
         $$ = $1;
-        //$$->es_funcion = 1;  // AHORA sabemos que ES función
+        //$$->es_funcion = 1;  // AHORA sabemos que ES funciÃ³n
         Info_General *func = duplicar_info_general($1);
         func->lista_parametros = $3;
         registrar_funcion(func);
       }
     | declarador_directo '(' ')' {
         $$ = $1;
-        //$$->es_funcion = 1;  // AHORA sabemos que ES función
+        //$$->es_funcion = 1;  // AHORA sabemos que ES funciÃ³n
         //Lista *params_vacios = crear_lista(destruir_variable);//TODO
         Info_General *func = duplicar_info_general($1);
         registrar_funcion(func);
@@ -300,7 +312,7 @@ declarador_funcion
       }
     ;
 
-/* ===== PARÁMETROS ===== */
+/* ===== PARÃMETROS ===== */
 
 lista_parametros
     : parametro {
@@ -361,7 +373,7 @@ sentencia_compuesta
     ;
 
 lista_elementos_compuesto
-    : /* vacío */
+    : /* vacÃ­o */
     | lista_elementos_compuesto elemento_compuesto
     ;
 
@@ -384,7 +396,7 @@ sentencia_iteracion
 
 sentencia_etiquetada
     : IDENTIFICADOR ':' sentencia
-    /* permitir varias sentencias bajo un case/default y añadir recuperacion local */
+    /* permitir varias sentencias bajo un case/default y aÃ±adir recuperacion local */
     | CASE expresion ':' lista_sentencias_opt
     | DEFAULT ':' lista_sentencias_opt
     /* recovery dentro de etiquetas para sincronizar en next-label o '}' */
@@ -396,118 +408,321 @@ sentencia_salto
     : GOTO IDENTIFICADOR ';' { free($2); }
     | CONTINUE ';'
     | BREAK ';'
-    | RETURN expresion_opt ';'
+    | RETURN expresion_opt ';' {
+        /* Validar sentencia return */
+        if ($2) {
+            validar_sentencia_return($2, 1); // 1 = tiene valor
+        } else {
+            TipoDeDato tmp_tipo = generar_tipo_de_dato(TIPO_VOID, 0, 0, 0, 0, 0, 0, 0);
+            Info_General *tmp = generar_info_general("", tmp_tipo, 0, NULL, @1.first_line, @1.first_column);
+            validar_sentencia_return(tmp, 0); // 0 = no tiene valor
+            destruir_generico(tmp);
+        }
+      }
     ;
 
 /* ===== EXPRESIONES ===== */
 
 expresion_opt
-    : expresion
-    | /* vacío */
+    : expresion {
+        $$ = $1;
+      }
+    | /* vacío */ {
+        $$ = NULL;
+      }
     ;
 
 expresion
-    : expresion_asignacion
-    | expresion ',' expresion_asignacion
+    : expresion_asignacion {
+        $$ = $1;
+      }
+    | expresion ',' expresion_asignacion {
+        $$ = $3; // En la expresión coma, el resultado es el último
+      }
     ;
 
 expresion_asignacion
-    : expresion_condicional
-    | expresion_unaria '=' expresion_asignacion
-    | expresion_unaria ADD_ASSIGN expresion_asignacion
-    | expresion_unaria SUB_ASSIGN expresion_asignacion
-    | expresion_unaria MUL_ASSIGN expresion_asignacion
-    | expresion_unaria DIV_ASSIGN expresion_asignacion
-    | expresion_unaria MOD_ASSIGN expresion_asignacion
+    : expresion_condicional {
+        $$ = $1;
+      }
+    | expresion_unaria '=' expresion_asignacion {
+        /* Validar lvalue y tipos compatibles para asignación */
+        if ($1 && $3) {
+            validar_lvalue($1);
+            validar_asignacion($1, $3, 0); // 0 = no es inicialización
+        }
+        $$ = $1;
+      }
+    | expresion_unaria ADD_ASSIGN expresion_asignacion {
+        if ($1 && $3) {
+            validar_lvalue($1);
+        }
+        $$ = $1;
+      }
+    | expresion_unaria SUB_ASSIGN expresion_asignacion {
+        if ($1 && $3) {
+            validar_lvalue($1);
+        }
+        $$ = $1;
+      }
+    | expresion_unaria MUL_ASSIGN expresion_asignacion {
+        if ($1 && $3) {
+            validar_lvalue($1);
+        }
+        $$ = $1;
+      }
+    | expresion_unaria DIV_ASSIGN expresion_asignacion {
+        if ($1 && $3) {
+            validar_lvalue($1);
+        }
+        $$ = $1;
+      }
+    | expresion_unaria MOD_ASSIGN expresion_asignacion {
+        if ($1 && $3) {
+            validar_lvalue($1);
+        }
+        $$ = $1;
+      }
     ;
 
 expresion_condicional
-    : expresion_or_logico
-    | expresion_or_logico '?' expresion ':' expresion_condicional
+    : expresion_or_logico {
+        $$ = $1;
+      }
+    | expresion_or_logico '?' expresion ':' expresion_condicional {
+        $$ = $3; // Simplificado: retorna tipo de la expresión verdadera
+      }
     ;
 
 expresion_or_logico
-    : expresion_and_logico
-    | expresion_or_logico OR expresion_and_logico
+    : expresion_and_logico {
+        $$ = $1;
+      }
+    | expresion_or_logico OR expresion_and_logico {
+        // Resultado de operador lógico es int
+        TipoDeDato tipo_int = generar_tipo_de_dato(TIPO_INT, 0, 0, 0, 0, 0, 0, 0);
+        $$ = generar_info_general("", tipo_int, 0, NULL, @2.first_line, @2.first_column);
+      }
     ;
 
 expresion_and_logico
-    : expresion_igualdad
-    | expresion_and_logico AND expresion_igualdad
+    : expresion_igualdad {
+        $$ = $1;
+      }
+    | expresion_and_logico AND expresion_igualdad {
+        // Resultado de operador lógico es int
+        TipoDeDato tipo_int = generar_tipo_de_dato(TIPO_INT, 0, 0, 0, 0, 0, 0, 0);
+        $$ = generar_info_general("", tipo_int, 0, NULL, @2.first_line, @2.first_column);
+      }
     ;
 
 expresion_igualdad
-    : expresion_relacional
-    | expresion_igualdad EQ expresion_relacional
-    | expresion_igualdad NE expresion_relacional
+    : expresion_relacional {
+        $$ = $1;
+      }
+    | expresion_igualdad EQ expresion_relacional {
+        // Resultado de operador de igualdad es int
+        TipoDeDato tipo_int = generar_tipo_de_dato(TIPO_INT, 0, 0, 0, 0, 0, 0, 0);
+        $$ = generar_info_general("", tipo_int, 0, NULL, @2.first_line, @2.first_column);
+      }
+    | expresion_igualdad NE expresion_relacional {
+        TipoDeDato tipo_int = generar_tipo_de_dato(TIPO_INT, 0, 0, 0, 0, 0, 0, 0);
+        $$ = generar_info_general("", tipo_int, 0, NULL, @2.first_line, @2.first_column);
+      }
     ;
 
 expresion_relacional
-    : expresion_aditiva
-    | expresion_relacional '<' expresion_aditiva
-    | expresion_relacional '>' expresion_aditiva
-    | expresion_relacional LE expresion_aditiva
-    | expresion_relacional GE expresion_aditiva
+    : expresion_aditiva {
+        $$ = $1;
+      }
+    | expresion_relacional '<' expresion_aditiva {
+        TipoDeDato tipo_int = generar_tipo_de_dato(TIPO_INT, 0, 0, 0, 0, 0, 0, 0);
+        $$ = generar_info_general("", tipo_int, 0, NULL, @2.first_line, @2.first_column);
+      }
+    | expresion_relacional '>' expresion_aditiva {
+        TipoDeDato tipo_int = generar_tipo_de_dato(TIPO_INT, 0, 0, 0, 0, 0, 0, 0);
+        $$ = generar_info_general("", tipo_int, 0, NULL, @2.first_line, @2.first_column);
+      }
+    | expresion_relacional LE expresion_aditiva {
+        TipoDeDato tipo_int = generar_tipo_de_dato(TIPO_INT, 0, 0, 0, 0, 0, 0, 0);
+        $$ = generar_info_general("", tipo_int, 0, NULL, @2.first_line, @2.first_column);
+      }
+    | expresion_relacional GE expresion_aditiva {
+        TipoDeDato tipo_int = generar_tipo_de_dato(TIPO_INT, 0, 0, 0, 0, 0, 0, 0);
+        $$ = generar_info_general("", tipo_int, 0, NULL, @2.first_line, @2.first_column);
+      }
     ;
 
 expresion_aditiva
-    : expresion_multiplicativa
-    | expresion_aditiva '+' expresion_multiplicativa
-    | expresion_aditiva '-' expresion_multiplicativa
+    : expresion_multiplicativa {
+        $$ = $1;
+      }
+    | expresion_aditiva '+' expresion_multiplicativa {
+        // Simplificado: propagar tipo del operando izquierdo
+        $$ = $1;
+      }
+    | expresion_aditiva '-' expresion_multiplicativa {
+        $$ = $1;
+      }
     ;
 
 expresion_multiplicativa
-    : expresion_unaria
-    | expresion_multiplicativa '*' expresion_unaria
-    | expresion_multiplicativa '/' expresion_unaria
-    | expresion_multiplicativa '%' expresion_unaria
+    : expresion_unaria {
+        $$ = $1;
+      }
+    | expresion_multiplicativa '*' expresion_unaria {
+        /* Validar operación de multiplicación (tipos aritméticos) */
+        if ($1 && $3) {
+            validar_operacion_multiplicacion($1, $3);
+        }
+        $$ = $1; // El tipo resultante se propaga (simplificado)
+      }
+    | expresion_multiplicativa '/' expresion_unaria {
+        $$ = $1;
+      }
+    | expresion_multiplicativa '%' expresion_unaria {
+        $$ = $1;
+      }
     ;
 
 expresion_unaria
-    : expresion_postfijo
-    | INC expresion_unaria
-    | DEC expresion_unaria
-    | '+' expresion_unaria
-    | '-' expresion_unaria
-    | '!' expresion_unaria
-    | '&' expresion_unaria
-    | '*' expresion_unaria
-    | SIZEOF expresion_unaria
+    : expresion_postfijo {
+        $$ = $1;
+      }
+    | INC expresion_unaria {
+        $$ = $2;
+      }
+    | DEC expresion_unaria {
+        $$ = $2;
+      }
+    | '+' expresion_unaria {
+        $$ = $2;
+      }
+    | '-' expresion_unaria {
+        $$ = $2;
+      }
+    | '!' expresion_unaria {
+        TipoDeDato tipo_int = generar_tipo_de_dato(TIPO_INT, 0, 0, 0, 0, 0, 0, 0);
+        $$ = generar_info_general("", tipo_int, 0, NULL, @1.first_line, @1.first_column);
+      }
+    | '&' expresion_unaria {
+        // Operador dirección: resultado es puntero al tipo del operando
+        $$ = $2;
+        if ($$) $$->tipo.esPuntero = 1;
+      }
+    | '*' expresion_unaria {
+        // Operador indirección: resultado pierde un nivel de puntero
+        $$ = $2;
+        if ($$ && $$->tipo.esPuntero) $$->tipo.esPuntero = 0;
+      }
+    | SIZEOF expresion_unaria {
+        TipoDeDato tipo_int = generar_tipo_de_dato(TIPO_INT, 0, 0, 0, 0, 0, 0, 0);
+        $$ = generar_info_general("", tipo_int, 0, NULL, @1.first_line, @1.first_column);
+      }
     ;
 
 expresion_postfijo
-    : expresion_primaria
-    | expresion_postfijo '[' expresion ']'
-    | expresion_postfijo '(' lista_argumentos_opt ')'
-    | expresion_postfijo INC
-    | expresion_postfijo DEC
+    : expresion_primaria {
+        $$ = $1;
+      }
+    | expresion_postfijo '[' expresion ']' {
+        $$ = $1;
+      }
+    | expresion_postfijo '(' lista_argumentos_opt ')' {
+        /* Validar invocación de función */
+        if ($1 && $1->nombre) {
+            // Crear un Info_General temporal con los argumentos para validación
+            Info_General *func_invocada = duplicar_info_general($1);
+            func_invocada->lista_parametros = $3; // Asignar lista de argumentos
+            func_invocada->linea = @1.first_line;
+            func_invocada->columna = @1.first_column;
+            
+            validar_invocacion_funcion(func_invocada);
+            
+            // Liberar solo la estructura temporal (los argumentos ya se validan)
+            func_invocada->lista_parametros = NULL; // Evitar doble liberación
+            destruir_generico(func_invocada);
+        }
+        
+        // Limpiar lista de argumentos
+        if ($3) destruir_lista($3);
+        
+        $$ = $1;
+      }
+    | expresion_postfijo INC {
+        $$ = $1;
+      }
+    | expresion_postfijo DEC {
+        $$ = $1;
+      }
     ;
 
 lista_argumentos_opt
-    : lista_argumentos
-    | /* vacío */
+    : lista_argumentos {
+        $$ = $1;
+      }
+    | /* vacío */ {
+        $$ = crear_lista(destruir_generico);
+      }
     ;
 
 lista_argumentos
-    : expresion_asignacion
-    | lista_argumentos ',' expresion_asignacion
+    : expresion_asignacion {
+        $$ = crear_lista(destruir_generico);
+        if ($1) agregar_a_lista($$, $1);
+      }
+    | lista_argumentos ',' expresion_asignacion {
+        $$ = $1;
+        if ($3) agregar_a_lista($$, $3);
+      }
     ;
 
 expresion_primaria
     : IDENTIFICADOR {
-        /* Validar uso del identificador: si no existe registrar error semántico.
-           Se crea un Info_General temporal con el nombre y la ubicación. */
+        /* Buscar el identificador en la tabla de símbolos para obtener su tipo */
         TipoDeDato tmp_tipo = generar_tipo_de_dato(TIPO_INT, 0, 0, 0, 0, 0, 0, 0);
         Info_General *tmp = generar_info_general($1, tmp_tipo, 0, NULL, @1.first_line, @1.first_column);
+        
+        /* Validar uso del identificador */
         validar_uso_identificador(tmp);
-        destruir_generico(tmp);
+        
+        /* Buscar el símbolo para obtener su tipo real */
+        Info_General *simbolo = buscar_variable(tmp);
+        if (!simbolo) simbolo = buscar_funcion(tmp);
+        
+        if (simbolo) {
+            $$ = duplicar_info_general(simbolo);
+            $$->linea = @1.first_line;
+            $$->columna = @1.first_column;
+        } else {
+            $$ = tmp;
+        }
+        
+        if (simbolo) destruir_generico(tmp);
         free($1);
       }
-    | CTE_ENTERA
-    | CTE_REAL
-    | CTE_CARACTER { free($1); }
-    | LITERAL_CADENA { free($1); }
-    | '(' expresion ')'
+    | CTE_ENTERA {
+        TipoDeDato tipo_int = generar_tipo_de_dato(TIPO_INT, 0, 0, 0, 0, 0, 0, 0);
+        $$ = generar_info_general("", tipo_int, 0, NULL, @1.first_line, @1.first_column);
+      }
+    | CTE_REAL {
+        TipoDeDato tipo_double = generar_tipo_de_dato(TIPO_DOUBLE, 0, 0, 0, 0, 0, 0, 0);
+        $$ = generar_info_general("", tipo_double, 0, NULL, @1.first_line, @1.first_column);
+      }
+    | CTE_CARACTER {
+        TipoDeDato tipo_char = generar_tipo_de_dato(TIPO_CHAR, 0, 0, 0, 0, 0, 0, 0);
+        $$ = generar_info_general("", tipo_char, 0, NULL, @1.first_line, @1.first_column);
+        free($1);
+      }
+    | LITERAL_CADENA {
+        // String literal es char*
+        TipoDeDato tipo_char_ptr = generar_tipo_de_dato(TIPO_CHAR, 0, 0, 1, 0, 0, 0, 0);
+        $$ = generar_info_general("", tipo_char_ptr, 0, NULL, @1.first_line, @1.first_column);
+        free($1);
+      }
+    | '(' expresion ')' {
+        $$ = $2;
+      }
     ;
 
 %%
@@ -516,7 +731,7 @@ void yyerror(const char *s) {
     char mensaje[256];
 
     /* Si es mensaje tipo Bison verbose, intentar extraer el token inesperado
-       y registrar un mensaje más compacto ("\"TOKEN\": linea N"). */
+       y registrar un mensaje mÃ¡s compacto ("\"TOKEN\": linea N"). */
     if (s && strncmp(s, "syntax error", 12) == 0) {
         const char *p = strstr(s, "unexpected ");
         if (p) {
@@ -535,6 +750,6 @@ void yyerror(const char *s) {
     }
 
     registrar_error(ERROR_SINTACTICO, mensaje, yylloc.first_line, yylloc.first_column);
-    fprintf(stderr, "Error sintáctico en línea %d, columna %d: %s\n",
+    fprintf(stderr, "Error sintÃ¡ctico en lÃ­nea %d, columna %d: %s\n",
             yylloc.first_line, yylloc.first_column, mensaje);
 }

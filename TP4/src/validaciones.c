@@ -8,7 +8,7 @@
 Info_General *funcion_actual = NULL;
 int dentro_de_funcion = 0;
 
-// ====== FUNCIONES DE BÚSQUEDA ======
+// ====== FUNCIONES DE BÃšSQUEDA ======
 
 Info_General *buscar_en_TS(TipoDeTablaSimbolos indice_lista, Info_General *buscado){
     if(!buscado->nombre)
@@ -19,9 +19,9 @@ Info_General *buscar_en_TS(TipoDeTablaSimbolos indice_lista, Info_General *busca
         Info_General *info_gral_actual = (Info_General *)actual->dato;
         if( ! strcmp( buscado->nombre, info_gral_actual->nombre )){ // strcmp da 0 cuando son iguales
             if(indice_lista != FUNCIONES_DECLARADAS || info_gral_actual->esDefinicion)
-                return info_gral_actual; // devuelve inmediatamente si no es función o si es definición
+                return info_gral_actual; // devuelve inmediatamente si no es funciÃ³n o si es definiciÃ³n
             if (!primer_match)
-                primer_match = info_gral_actual; // guarda la primera declaración encontrada
+                primer_match = info_gral_actual; // guarda la primera declaraciÃ³n encontrada
         }
         actual = actual->siguiente;
     }
@@ -39,7 +39,7 @@ Info_General* buscar_funcion(Info_General* exp) {
     return buscar_en_TS(FUNCIONES_DECLARADAS, exp);
 }
 
-// ====== FUNCIONES DE VALIDACIÓN ATÓMICAS ======
+// ====== FUNCIONES DE VALIDACIÃ“N ATÃ“MICAS ======
 
 // Validaciones de existencia
 
@@ -58,7 +58,7 @@ TErrorSemantico existe_simbolo(Info_General *exp) {
     return result;
 }
 
-// Comparación de tipos
+// ComparaciÃ³n de tipos
 
 BOOLEANO tipo_es_aritmetico(Info_General* exp) {
     TipoDeDato tipo = exp->tipo;
@@ -117,7 +117,7 @@ BOOLEANO es_lvalue_modificable(Info_General* exp) {
     return !tipo.esConst && !tipo.esPuntero && !tipo.esArray;
 }
 
-// Verificaciones específicas para variables
+// Verificaciones especÃ­ficas para variables
 
 BOOLEANO es_redeclaracion_variable_mismo_tipo(Info_General* exp) {
     Info_General *var_existente = buscar_variable(exp);
@@ -128,14 +128,14 @@ BOOLEANO es_redeclaracion_variable_mismo_tipo(Info_General* exp) {
 BOOLEANO es_redeclaracion_variable_distinto_tipo(Info_General* exp) {
     Info_General *var_existente = buscar_variable(exp);
     if (!var_existente) return FALSE;
-    return tipos_son_identicos(var_existente, exp);
+    return !tipos_son_identicos(var_existente, exp);
 }
 
 BOOLEANO es_conflicto_variable_con_funcion(Info_General *exp) {
     return existe_funcion(exp) == OK; // Si existe una funcion da error
 }
 
-// Verificaciones específicas para funciones
+// Verificaciones especÃ­ficas para funciones
 
 BOOLEANO es_redeclaracion_funcion_mismo_tipo(Info_General *exp) {
     Info_General *func_existente = buscar_funcion(exp);
@@ -159,34 +159,34 @@ BOOLEANO es_redefinicion_funcion(Info_General *exp) {
 }
 
 BOOLEANO es_conflicto_funcion_con_variable(Info_General *exp) {
-    return existe_variable(exp) ? FALSE : TRUE;
+    return existe_variable(exp) == OK; // Si existe una variable da error
 }
 
-// Verificaciones de invocación
+// Verificaciones de invocaciÃ³n
 
 TErrorSemantico tiene_cantidad_correcta_argumentos(Info_General *func) {
     Info_General *func_existente = buscar_funcion(func);
-    if (! func_existente)
+    if (!func_existente)
         return IDENTIFICADOR_SIN_DECLARAR;
-    return func_existente->lista_parametros->cantidad == func->lista_parametros->cantidad 
-            ? OK 
-            : INVOCACION_INCORRECTA
-        ;
+    
+    unsigned int num_args = func->lista_parametros ? func->lista_parametros->cantidad : 0;
+    unsigned int num_parametros = func_existente->lista_parametros ? func_existente->lista_parametros->cantidad : 0;
+    
+    if (num_args < num_parametros) 
+        return INVOCACION_FUNCION_MENOS_ARGUMENTOS;
+    if (num_args > num_parametros) 
+        return INVOCACION_FUNCION_MAS_ARGUMENTOS;
+    
+    return OK;
 }
-/* ????????????????????
-unsigned int num_args       = func->lista_parametros->cantidad;
-unsigned int num_parametros = func->lista_parametros->cantidad;
-if (num_args < num_parametros) return INVOCACION_FUNCION_MENOS_ARGUMENTOS;
-if (num_args > num_parametros) return INVOCACION_FUNCION_MAS_ARGUMENTOS;
-*/
 
 BOOLEANO es_funcion_invocable(Info_General *func) {
     if (!func) return FALSE;
-    // Es invocable si tiene lista de parámetros (incluso vacía) != NULL
+    // Es invocable si tiene lista de parÃ¡metros (incluso vacÃ­a) != NULL
     return func->lista_parametros != NULL;
 }
 
-// Verificaciones de asignación
+// Verificaciones de asignaciÃ³n
 
 BOOLEANO es_asignacion_a_const(Info_General *var) {
     if (!var) return FALSE;
@@ -201,12 +201,12 @@ BOOLEANO son_tipos_compatibles_para_asignacion(Info_General* tipo_izq, Info_Gene
 
 //CHECK ESTA ULTIMA FUNCION, TENEMOS QUE VER LA FORMA DE TENER EL VALOR DEL RETURN
 BOOLEANO return_tiene_valor_correcto(Info_General* tipo_func, Info_General* tipo_expr, int tiene_valor) {
-    // Si la función retorna void, el return no debe tener valor
+    // Si la funciÃ³n retorna void, el return no debe tener valor
     if (tipo_es_void(tipo_func)) {
         return !tiene_valor;
     }
     
-    // Si la función no retorna void, el return debe tener valor
+    // Si la funciÃ³n no retorna void, el return debe tener valor
     if (!tiene_valor) {
         return FALSE;
     }

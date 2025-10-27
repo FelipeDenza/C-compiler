@@ -250,7 +250,7 @@ int validar_lvalue(Info_General *var) {
         char error_msg[256];
         snprintf(error_msg, sizeof(error_msg),
                 "Se requiere un valor-L modificable como operando izquierdo de la asignacion");
-        registrar_error(ERROR_SEMANTICO, error_msg, var->linea, var->columna);
+        registrar_error(ERROR_SEMANTICO, error_msg, var->linea , var->columna);
         return ASIGNACION_L_VALUE_NO_MODIFICABLE;
     }
     return OK;
