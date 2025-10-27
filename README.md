@@ -20,3 +20,4 @@ perteneciente a la carrera de **Ingeniería en Sistemas de Información** dictad
 | 167.914-4 | Garcia | Santiago Tomas | https://github.com/santitgarcia | sgarca@frba.utn.edu.ar          |
 | 208.954-3 | Cravero | Micaela | https://github.com/cramica29 | mcravero@frba.utn.edu.ar          |
 | 220.975-5 | Libanotte | Lucas Matías | https://github.com/lucas-liba | llibanotte@frba.utn.edu.ar          |
+| 215.536-9 | Rivero | Santiago Ariel | https://github.com/srivero-utn | srivero@frba.utn.edu.ar          |
