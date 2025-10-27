@@ -34,7 +34,11 @@ char *print_tipo_de_dato(TipoDeDato tipo) {
     }
 
     if (tipo.esPuntero) {
-        strcat(buffer, " *");
+        char * str_puntero = tipo.tipo == TIPO_VOID 
+            ? " (*)(void)"
+            : " *";
+        strcat(buffer, str_puntero);
+        free(str_puntero);
     }
 
     /* eliminar espacios en blanco finales */
