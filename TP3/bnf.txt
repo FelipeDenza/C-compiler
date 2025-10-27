@@ -1,0 +1,77 @@
+BNF - Simplificada - Expresiones de C
+
+1 	expresión: expAsignación 
+2 	expAsignación: expCondicional 
+3 	expUnaria operAsignación expAsignación 
+4 	operAsignación: uno de = +=
+5 	expCondicional: expOr 
+6  	expOr ? expresión : expCondicional
+7  	expOr: expAnd 
+8    		expOr || expAnd
+9  	expAnd: expIgualdad 
+10                       expAnd && expIgualdad
+11 	expIgualdad: 	expRelacional 
+12  		 	expIgualdad == expRelacional
+13  		    	expIgualdad != expRelacional
+14 	expRelacional:	expAditiva 
+15  		       	expRelacional >= expAditiva
+16  		       	expRelacional > expAditiva
+17  		       	expRelacional <= expAditiva
+18  		       	expRelacional < expAditiva
+19 	expAditiva: 	expMultiplicativa 
+20   		 	expAditiva + expMultiplicativa
+21   		 	expAditiva - expMultiplicativa
+22 	expMultiplicativa: 	expUnaria 
+23 				expMultiplicativa * expUnaria
+23 				expMultiplicativa / expUnaria
+24 	expUnaria: 	expPostfijo 
+25 		 	++ expUnaria
+26			-- expUnaria
+27			expUnaria ++
+28			expUnaria --
+29 		 	operUnario expUnaria 
+30 		 	sizeof (nombreTipo) 
+31  	operUnario: 	uno de & * – ! 
+32 	expPostfijo:	expPrimaria 
+33 		 	expPostfijo [ expresión ] 
+34 		 	expPostijo ( listaArgumentosop ) 
+35 	listaArgumentos:	expAsignación 
+36		           		listaArgumentos , expAsignación
+37 	expPrimaria:	identificador 
+38 			constante 
+39 			literalCadena 
+40			( expresión )
+41  	nombreTipo: 	uno de char int float double
+
+
+
+BNF - Simplificada - Sentencias de C
+
+1	sentencia: 		una de sentCompuesta sentExpresión sentSelección sentIteración sentSalto
+2	sentCompuesta: 	{ listaDeclaracionesop listaSentenciasop }
+3	listaDeclaraciones: 	declaración
+4				listaDeclaraciones declaración
+5	listaSentencias: 	sentencia
+6				listaSentencias sentencia
+7	sentExpresión: 		expresiónop ;
+8	sentSelección: 		if ( expresión ) sentencia
+9				if ( expresión ) sentencia else sentencia
+10	sentIteración: 		while ( expresión ) sentencia
+11				do sentencia while ( expresión ) ;
+12				for ( expresiónop ; expresiónop ; expresiónop ) sentencia
+13	sentSalto: 		return expresiónop ;
+
+
+
+BNF - Simplificada - Declaraciones de C
+
+1	declaración:                 declaVarSimples
+2                                                declaVarComplejas
+3          declaVarSimples: 	tipoDato listaVarSimples ;
+2	tipoDato: 		uno de int double char
+3	listaVarSimples: 	unaVarSimple
+4				listaVarSimples , unaVarSimple
+5	unaVarSimple: 		identificador inicializaciónop
+7	inicialización: 		= expresion
+
+

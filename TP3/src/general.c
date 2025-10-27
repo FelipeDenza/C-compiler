@@ -3,7 +3,7 @@
 
 #include <stdio.h>
 
-#include "general.h"
+#include "headers/general.h"
 
 void pausa(void)
 {
