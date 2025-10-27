@@ -80,6 +80,15 @@ Info_General *generar_info_general(const char *nombre, TipoDeDato tipo, BOOLEANO
 
     info->linea = linea;
     info->columna = columna;
+
+    /* Debug siempre activo: informar creación de Info_General */
+    fprintf(stderr, "DEBUG mem: generar_info_general -> nombre='%s' tipo=%d esDef=%d linea=%d col=%d\n",
+            info->nombre ? info->nombre : "(null)",
+            info->tipo.tipo,
+            info->esDefinicion,
+            info->linea,
+            info->columna);
+
     return info;
 }
 Info_General *duplicar_info_general(Info_General *info){
@@ -110,17 +119,24 @@ TipoDeDato generar_tipo_de_dato(TipoDeDatoSimple tipo_base, BOOLEANO esUnsigned,
 
 void agregar_a_lista(Lista *lista, void *dato) {
     if (!lista) return;
-    
-    Nodo *nuevo_nodo = crear_nodo(dato);
-    
-    if (lista->inicio == NULL) {
-        lista->inicio = nuevo_nodo;
-        lista->fin = nuevo_nodo;
+    Nodo *n = crear_nodo(dato);
+    if (!lista->inicio) {
+        lista->inicio = lista->fin = n;
     } else {
-        lista->fin->siguiente = nuevo_nodo;
-        lista->fin = nuevo_nodo;
+        lista->fin->siguiente = n;
+        lista->fin = n;
     }
-    
     lista->cantidad++;
+
+    /* Debug siempre activo: informar agregado a lista */
+    if (dato) {
+        Info_General *ig = (Info_General *)dato;
+        if (ig->nombre)
+            fprintf(stderr, "DEBUG mem: agregar_a_lista -> agregado nombre='%s' (line=%d)\n", ig->nombre, ig->linea);
+        else
+            fprintf(stderr, "DEBUG mem: agregar_a_lista -> agregado elemento anon (ptr=%p)\n", dato);
+    } else {
+        fprintf(stderr, "DEBUG mem: agregar_a_lista -> agregado NULL\n");
+    }
 }
 

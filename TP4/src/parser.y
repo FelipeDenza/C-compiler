@@ -125,21 +125,30 @@ declaracion
 
 lista_declaradores
     : declarador_variable_init {
+        /* trazado: primera alternativa */
+        fprintf(stderr, "DBG: lista_declaradores -> single at %d:%d name='%s'\n",
+                @1.first_line, @1.first_column, ($1 && $1->nombre) ? $1->nombre : "(null)");
         $$ = crear_lista(destruir_generico);
         agregar_a_lista($$, $1);
       }
     | lista_declaradores ',' declarador_variable_init {
+        /* trazado: alternativa recursiva */
+        fprintf(stderr, "DBG: lista_declaradores -> recur at %d:%d name='%s'\n",
+                @3.first_line, @3.first_column, ($3 && $3->nombre) ? $3->nombre : "(null)");
         $$ = $1;
         agregar_a_lista($$, $3);
       }
     ;
 
 declarador_variable_init
-    : declarador_variable { $$ = $1; }
-    | declarador_variable '=' expresion { 
-        /* opción mínima: aceptamos el inicializador sintácticamente y lo ignoramos semánticamente aquí.
-           Si quieres almacenar el valor inicial, amplía Info_General y guarda la expresion. */
+    : declarador_variable {
         $$ = $1;
+      }
+    /* usar expresion_asignacion (assignment-expression) para que la coma
+       fuera del paréntesis actúe como separador de declaradores */
+    | declarador_variable '=' expresion_asignacion {
+        $$ = $1;
+        /* la expresion_asignacion se procesa semánticamente en acciones posteriores */
       }
     ;
 
@@ -230,25 +239,33 @@ declarador_directo
 */
 
 declarador_variable
-    : '*' IDENTIFICADOR {
-        tipo_actual.esPuntero = 1;
+    : IDENTIFICADOR {
+        /* Debug: mostrar el identificador crudo antes de crear la estructura */
+        #ifdef DEBUG_PRINT
+        fprintf(stderr, "DEBUG parser: declarador_variable token='%s' at %d:%d\n", $1, @1.first_line, @1.first_column);
+        #endif
+
         $$ = generar_info_general(
-            $2, 
-            tipo_actual, 
-            0, 
-            NULL,   // VARIABLES TIENEN NULL EN LA LISTA DE PARAMS
-            @1.first_line, @1.first_column);
-        free($2);
-      }
-    | IDENTIFICADOR {
-        tipo_actual.esPuntero = 0;
-        $$ = generar_info_general(
-            $1, 
-            tipo_actual, 
-            0, 
-            NULL,   // VARIABLES TIENEN NULL EN LA LISTA DE PARAMS
-            @1.first_line, @1.first_column);
+            $1,
+            generar_tipo_de_dato(TIPO_INT, 0, 0, 0, 0, 0, 0, 0), /* placeholder */
+            0,
+            NULL,
+            @1.first_line,
+            @1.first_column
+        );
+
+        #ifdef DEBUG_PRINT
+        if ($$ && $$->nombre) fprintf(stderr, "DEBUG parser: generar_info_general created name='%s' (line=%d)\n", $$->nombre, $$->linea);
+        #endif
+
         free($1);
+      }
+    | '*' declarador_variable {
+        /* convertir en puntero: incrementar contador de niveles de puntero */
+        if ($2) {
+            $2->tipo.esPuntero = 1;
+        }
+        $$ = $2;
       }
     ;
 
@@ -340,17 +357,17 @@ sentencia_expresion
     ;
 
 sentencia_compuesta
-    : '{' { scope_actual++; } lista_declaraciones_opt lista_sentencias_opt '}' { scope_actual--; }
+    : '{' { scope_actual++; } lista_elementos_compuesto '}' { scope_actual--; }
     ;
 
-lista_declaraciones_opt
-    : lista_declaraciones
-    | /* vacío */
+lista_elementos_compuesto
+    : /* vacío */
+    | lista_elementos_compuesto elemento_compuesto
     ;
 
-lista_declaraciones
+elemento_compuesto
     : declaracion
-    | lista_declaraciones declaracion
+    | sentencia
     ;
 
 sentencia_seleccion
@@ -497,8 +514,27 @@ expresion_primaria
 
 void yyerror(const char *s) {
     char mensaje[256];
-    snprintf(mensaje, sizeof(mensaje), "%s", s);
+
+    /* Si es mensaje tipo Bison verbose, intentar extraer el token inesperado
+       y registrar un mensaje más compacto ("\"TOKEN\": linea N"). */
+    if (s && strncmp(s, "syntax error", 12) == 0) {
+        const char *p = strstr(s, "unexpected ");
+        if (p) {
+            p += strlen("unexpected ");
+            char token[128];
+            int i = 0;
+            while (*p && *p != ',' && *p != '\0' && i < (int)sizeof(token)-1) token[i++] = *p++;
+            token[i] = '\0';
+            snprintf(mensaje, sizeof(mensaje), "\"%s\": linea %d", token, yylloc.first_line);
+        } else {
+            /* fallback: usar el mensaje tal cual */
+            snprintf(mensaje, sizeof(mensaje), "%s", s);
+        }
+    } else {
+        snprintf(mensaje, sizeof(mensaje), "%s", s ? s : "error sintactico");
+    }
+
     registrar_error(ERROR_SINTACTICO, mensaje, yylloc.first_line, yylloc.first_column);
-    fprintf(stderr, "Error sintáctico en línea %d, columna %d: %s\n", 
-            yylloc.first_line, yylloc.first_column, s);
+    fprintf(stderr, "Error sintáctico en línea %d, columna %d: %s\n",
+            yylloc.first_line, yylloc.first_column, mensaje);
 }
