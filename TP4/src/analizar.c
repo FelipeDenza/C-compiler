@@ -142,6 +142,10 @@ int validar_declaracion_funcion(Info_General *func) {
 
 // 4. Validación de invocación de funciones
 int validar_invocacion_funcion(Info_General *func_invocada) {
+    if (!func_invocada || !func_invocada->nombre || func_invocada->nombre[0] == '\0') {
+        return OK; 
+    }
+    
     Info_General *func = buscar_funcion(func_invocada);
     Info_General *var = buscar_variable(func_invocada);
     
@@ -199,6 +203,10 @@ int validar_invocacion_funcion(Info_General *func_invocada) {
 
 // 5. Validación de uso de identificadores
 int validar_uso_identificador(Info_General *exp) {
+    if (!exp || !exp->nombre || exp->nombre[0] == '\0') {
+        return OK; 
+    }
+    
     // Caso 2.1: Identificador sin declarar
     int resultado = existe_simbolo(exp);
     if (resultado == IDENTIFICADOR_SIN_DECLARAR) {
