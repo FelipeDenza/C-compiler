@@ -7,7 +7,7 @@
 // Estas funciones coordinan validaciones atómicas y generan mensajes de error apropiados
 
 // 1. Control de tipos en operador de multiplicación
-int validar_operacion_multiplicacion(Info_General *exp_izq, Info_General *exp_der) {
+int validar_operacion_multiplicacion(Info_General *exp_izq, Info_General *exp_der, unsigned int linea_op, unsigned int columna_op) {
     // Verificar que ambos operandos sean tipos aritméticos
     if (!tipo_es_aritmetico(exp_izq) || !tipo_es_aritmetico(exp_der)) {
         char error_msg[512];
@@ -20,11 +20,10 @@ int validar_operacion_multiplicacion(Info_General *exp_izq, Info_General *exp_de
         
         free(tipo_izq_str);
         free(tipo_der_str);
-          /* Reportar el problema en la posición del operando derecho cuando exista,
-              suele coincidir con la posición del operador o del token problemático. */
-          registrar_error(ERROR_SEMANTICO, error_msg,
-                                exp_der ? exp_der->linea : exp_izq->linea,
-                                exp_der ? exp_der->columna : exp_izq->columna);
+
+        /* Usar la posición del operador pasada desde el parser */
+        registrar_error(ERROR_SEMANTICO, error_msg,
+                        linea_op, columna_op);
         return TIPOS_DE_DATOS_INVALIDOS;
     }
     return OK;

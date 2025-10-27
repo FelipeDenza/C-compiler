@@ -38,7 +38,7 @@ char *print_tipo_de_dato(TipoDeDato tipo) {
             ? " (*)(void)"
             : " *";
         strcat(buffer, str_puntero);
-        free(str_puntero);
+        // free(str_puntero);
     }
 
     /* eliminar espacios en blanco finales */

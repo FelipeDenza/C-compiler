@@ -563,7 +563,7 @@ expresion_multiplicativa
     | expresion_multiplicativa '*' expresion_unaria {
         /* Validar operación de multiplicación (tipos aritméticos) */
         if ($1 && $3) {
-            validar_operacion_multiplicacion($1, $3);
+            validar_operacion_multiplicacion($1, $3, @2.first_line, @2.first_column);
         }
         $$ = $1; // El tipo resultante se propaga (simplificado)
       }
