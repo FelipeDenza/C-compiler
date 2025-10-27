@@ -66,7 +66,7 @@ static TipoDeDato tipo_actual, tipo_decl_actual;
 
 programa
     : lista_declaraciones_externas
-    | /* vacÃ­o */
+    | /* vaci­o */
     ;
 
 lista_declaraciones_externas
@@ -118,7 +118,7 @@ cuerpo_funcion
 
 lista_sentencias_opt
     : lista_sentencias
-    | /* vacÃ­o */
+    | /* vaci­o */
     ;
 
 lista_sentencias
@@ -265,7 +265,7 @@ declarador_funcion
       }
     ;
 
-/* ===== PARÃMETROS ===== */
+/* ===== PARAMETROS ===== */
 
 lista_parametros
     : parametro {
@@ -326,7 +326,7 @@ sentencia_compuesta
     ;
 
 lista_elementos_compuesto
-    : /* vacÃ­o */
+    : /* vaci­o */
     | lista_elementos_compuesto elemento_compuesto
     ;
 
@@ -349,7 +349,7 @@ sentencia_iteracion
 
 sentencia_etiquetada
     : IDENTIFICADOR ':' sentencia
-    /* permitir varias sentencias bajo un case/default y aÃ±adir recuperacion local */
+    /* permitir varias sentencias bajo un case/default y aniadir recuperacion local */
     | CASE expresion ':' lista_sentencias_opt
     | DEFAULT ':' lista_sentencias_opt
     /* recovery dentro de etiquetas para sincronizar en next-label o '}' */
@@ -720,7 +720,7 @@ void yyerror(const char *s) {
     char mensaje[256];
 
     /* Si es mensaje tipo Bison verbose, intentar extraer el token inesperado
-       y registrar un mensaje mÃ¡s compacto ("\"TOKEN\": linea N"). */
+       y registrar un mensaje mas compacto ("\"TOKEN\": linea N"). */
     if (s && strncmp(s, "syntax error", 12) == 0) {
         const char *p = strstr(s, "unexpected ");
         if (p) {
@@ -739,6 +739,6 @@ void yyerror(const char *s) {
     }
 
     registrar_error(ERROR_SINTACTICO, mensaje, yylloc.first_line, yylloc.first_column);
-    fprintf(stderr, "Error sintÃ¡ctico en lÃ­nea %d, columna %d: %s\n",
+    fprintf(stderr, "Error sintactico en li­nea %d, columna %d: %s\n",
             yylloc.first_line, yylloc.first_column, mensaje);
 }
