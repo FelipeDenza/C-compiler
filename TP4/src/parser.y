@@ -339,8 +339,8 @@ parametro
             $1, // tipo
             0,
             NULL,
-            @1.first_line, 
-            @1.first_column
+            @2.first_line,  /* usar ubicación del declarador */
+            @2.first_column
         );
         free($2);
       }
@@ -350,7 +350,7 @@ parametro
             $1, // tipo
             0,
             NULL,
-            @1.first_line, 
+            @1.first_line,  /* usar ubicación del especificador_tipo */
             @1.first_column
         );
       }

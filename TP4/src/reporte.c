@@ -106,7 +106,10 @@ char *print_tipo_info(Info_General *info) {
     }
 
     /* Es puntero a función: imprimimos "RET (*)(param1, param2)" */
-    char *ret = print_tipo_de_dato(info->tipo);  /* retorno (p.ej., "void", "int", etc.) */
+    /* El tipo de retorno no debe incluir el puntero que indica que es puntero a función */
+    TipoDeDato tipo_retorno = info->tipo;
+    tipo_retorno.esPuntero = 0;  /* Remover el puntero que indica "puntero a función" */
+    char *ret = print_tipo_de_dato(tipo_retorno);
 
     /* Construir lista de tipos de parámetros (solo tipos, sin nombres) */
     char params_buf[512]; params_buf[0] = '\0';
