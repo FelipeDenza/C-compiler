@@ -53,6 +53,7 @@ static TipoDeDato tipo_actual;
 %type <info_gral> declarador_variable declarador_funcion declaracion_funcion parametro
 %type <lista> lista_declaradores lista_parametros 
 %type <info_gral> declarador_variable_init
+%type <lista> lista_argumentos_opt lista_argumentos
 //%type <cadena> identificador_opt
 
 %start programa
@@ -129,8 +130,8 @@ lista_declaradores
         agregar_a_lista($$, $1);
       }
     | lista_declaradores ',' declarador_variable_init {
-        $$ = $1;
-        agregar_a_lista($$, $3);
+        $$ = $1;                 
+        agregar_a_lista($$, $3); 
       }
     ;
 
@@ -197,11 +198,11 @@ declarador
     : '*' declarador_directo {
         $$ = $2;
         $$->tipo.esPuntero = 1;
-      }
+    }
     | declarador_directo {
         $$ = $1;
         $$->tipo.esPuntero = 0;
-      }
+    }
     ;
 
 declarador_directo
@@ -211,21 +212,21 @@ declarador_directo
         $$->tipo = tipo_actual;
         //$$->es_funcion = 0;  // Marca: aún no sabemos si es función
         free($1);
-      }
+    }
     | declarador_directo '(' lista_parametros ')' {
         $$ = $1;
         //$$->es_funcion = 1;  // AHORA sabemos que ES función
         Info_General *func = duplicar_info_general($1);
         func->lista_parametros = $3;
         registrar_funcion(func);
-      }
+    }
     | declarador_directo '(' ')' {
         $$ = $1;
         //$$->es_funcion = 1;  // AHORA sabemos que ES función
         //Lista *params_vacios = crear_lista(destruir_variable);//TODO
         Info_General *func = duplicar_info_general($1);
         registrar_funcion(func);
-      }
+    }
     ;
 */
 
@@ -239,7 +240,7 @@ declarador_variable
             NULL,   // VARIABLES TIENEN NULL EN LA LISTA DE PARAMS
             @1.first_line, @1.first_column);
         free($2);
-      }
+    }
     | IDENTIFICADOR {
         tipo_actual.esPuntero = 0;
         $$ = generar_info_general(
@@ -249,7 +250,7 @@ declarador_variable
             NULL,   // VARIABLES TIENEN NULL EN LA LISTA DE PARAMS
             @1.first_line, @1.first_column);
         free($1);
-      }
+    }
     ;
 
 declarador_funcion
@@ -262,7 +263,7 @@ declarador_funcion
             crear_lista(destruir_generico), 
             @1.first_line, @1.first_column);
         free($2);
-      }
+    }
     | IDENTIFICADOR {
         tipo_actual.esPuntero = 0;
         $$ = generar_info_general(
@@ -272,15 +273,15 @@ declarador_funcion
             crear_lista(destruir_generico), 
             @1.first_line, @1.first_column);
         free($1);
-      }
+    }
     | declarador_funcion '(' lista_parametros ')' {
         $$ = $1;
         destruir_lista($$->lista_parametros);
         $$->lista_parametros = $3;
-      }
+    }
     | declarador_funcion '(' ')' {
         $$ = $1;
-      }
+    }
     ;
 
 /* ===== PARÁMETROS ===== */
@@ -289,11 +290,11 @@ lista_parametros
     : parametro {
         $$ = crear_lista(destruir_generico);
         agregar_a_lista($$, $1);
-      }
+    }
     | lista_parametros ',' parametro {
         $$ = $1;
         agregar_a_lista($$, $3);
-      }
+    }
     ;
     
 
@@ -308,7 +309,7 @@ parametro
             @1.first_column
         );
         free($2);
-      }
+    }
     | especificador_tipo {
         $$ = generar_info_general(
             NULL, // nombre vacio
@@ -318,7 +319,7 @@ parametro
             @1.first_line, 
             @1.first_column
         );
-      }
+    }
     ;
 
 
@@ -380,6 +381,21 @@ sentencia_salto
     | CONTINUE ';'
     | BREAK ';'
     | RETURN expresion_opt ';'
+    ;
+
+/* ===== LLAMADAS DE FUNCIÓN (atajo simple) ===== */
+llamada_funcion
+    : IDENTIFICADOR '(' lista_argumentos_opt ')' {
+        // Construyo un Info_General mínimo con el nombre y la lista de args
+        TipoDeDato tVoid = generar_tipo_de_dato(TIPO_NO_CORRESPONDE,0,0,0,0,0,0,0);
+        Lista *args = $3 ? $3 : crear_lista(destruir_generico);
+
+        Info_General *call = generar_info_general($1, tVoid, 0, args, @1.first_line, @1.first_column);
+
+        validar_invocacion_funcion(call);   
+        destruir_generico(call);            
+        free($1);
+    }
     ;
 
 /* ===== EXPRESIONES ===== */
@@ -460,29 +476,45 @@ expresion_unaria
 
 expresion_postfijo
     : expresion_primaria
+    | llamada_funcion 
     | expresion_postfijo '[' expresion ']'
     | expresion_postfijo '(' lista_argumentos_opt ')'
     | expresion_postfijo INC
     | expresion_postfijo DEC
     ;
 
+expresion_primaria
+    : IDENTIFICADOR          { free($1); }
+    | CTE_ENTERA
+    | CTE_REAL
+    | CTE_CARACTER           { free($1); }
+    | LITERAL_CADENA         { free($1); }
+    | '(' expresion ')'
+    ;
+
 lista_argumentos_opt
     : lista_argumentos
-    | /* vacío */
+    | /* vacío */   { $$ = NULL; }
     ;
 
 lista_argumentos
-    : expresion_asignacion
-    | lista_argumentos ',' expresion_asignacion
-    ;
-
-expresion_primaria
-    : IDENTIFICADOR { free($1); }
-    | CTE_ENTERA
-    | CTE_REAL
-    | CTE_CARACTER { free($1); }
-    | LITERAL_CADENA { free($1); }
-    | '(' expresion ')'
+    : expresion_asignacion {
+        $$ = crear_lista(destruir_generico);
+        // Para ahora, con que metas un placeholder alcanza.
+        // Si ya tenés Info_General* de expresiones, agregá eso;
+        // si no, meté un “dummy”:
+        Info_General *arg = generar_info_general(NULL,
+                            generar_tipo_de_dato(TIPO_NO_CORRESPONDE,0,0,0,0,0,0,0),
+                            0, NULL, @1.first_line, @1.first_column);
+        agregar_a_lista($$, arg);
+    }
+    | lista_argumentos ',' expresion_asignacion {
+        $$ = $1;
+        Info_General *arg = generar_info_general(NULL,
+                            generar_tipo_de_dato(TIPO_NO_CORRESPONDE,0,0,0,0,0,0,0),
+                            0, NULL, @3.first_line, @3.first_column);
+        agregar_a_lista($$, arg);
+    }
     ;
 
 %%
