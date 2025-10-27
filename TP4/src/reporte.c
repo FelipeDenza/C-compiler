@@ -27,8 +27,6 @@ char *print_tipo_de_dato(TipoDeDato tipo) {
         strcat(buffer, "long long ");
     }
 
-    /* Si el tipo base es int y ya tenemos short/long, no añadir "int".
-       Para otros tipos siempre concatenar el tipo base. */
     if (!(tipo.tipo == TIPO_INT && (tipo.esShort || tipo.esLong > 0)) && tipo.tipo != TIPO_NO_CORRESPONDE) {
         strcat(buffer, g_TipoDeDatoSimpleStrings[tipo.tipo]);
     }
@@ -47,106 +45,110 @@ char *print_tipo_de_dato(TipoDeDato tipo) {
         buffer[--bl] = '\0';
     }
 
-    char *result = strdup(buffer);
+    char *resultado = strdup(buffer);
     free(buffer);
 
-    return result;
+    return resultado;
 }
 
-static char *join_param_types(const Lista *parametros) {
-    // Devuelve "void" o "T1, T2, ..." en un malloc'd buffer
+static char *crear_cadena_tipos_parametros(const Lista *parametros) {
     if (!parametros || parametros->cantidad == 0) {
         return strdup("void");
     }
+
     // caso especial: único parámetro void
-    const Info_General *p0 = (const Info_General *)parametros->inicio->dato;
-    if (parametros->cantidad == 1 && p0->tipo.tipo == TIPO_VOID && !p0->tipo.esPuntero) {
+    const Info_General *primer_param = (const Info_General *)parametros->inicio->dato;
+    if (parametros->cantidad == 1 && primer_param->tipo.tipo == TIPO_VOID && !primer_param->tipo.esPuntero) {
         return strdup("void");
     }
 
-    size_t cap = 256, len = 0;
-    char *buf = (char*)malloc(cap); buf[0] = '\0';
+    size_t capacidad = 256, longitud = 0;
+    char *buffer = (char *)malloc(capacidad);
+    buffer[0] = '\0';
 
-    for (Nodo *n = parametros->inicio; n; n = n->siguiente) {
-        const Info_General *par = (const Info_General*)n->dato;
-        char *ts = print_tipo_de_dato(par->tipo);
-        size_t need = strlen(ts) + 2; // ", " o fin de cadena
-        if (len + need + 1 > cap) { cap = (cap + need + 256); buf = (char*)realloc(buf, cap); }
-        if (len) { strcat(buf, ", "); len += 2; }
-        strcat(buf, ts); len += strlen(ts);
-        free(ts);
+    for (Nodo *nodo = parametros->inicio; nodo; nodo = nodo->siguiente) {
+        const Info_General *param = (const Info_General *)nodo->dato;
+        char *tipo_str = print_tipo_de_dato(param->tipo); 
+
+        size_t necesario = strlen(tipo_str) + 2; /* ", " o fin */
+        if (longitud + necesario + 1 > capacidad) {
+            capacidad = (capacidad + necesario + 256);
+            buffer = (char *)realloc(buffer, capacidad);
+        }
+        if (longitud) {
+            strcat(buffer, ", ");
+            longitud += 2;
+        }
+        strcat(buffer, tipo_str);
+        longitud += strlen(tipo_str);
+
+        free(tipo_str);
     }
-    return buf;
+    return buffer; 
 }
 
-char *print_firma_funcion(const Info_General *func, int como_puntero) {
-    // "retorno(params)"  o  "retorno (*)(params)"
-    char *ret = print_tipo_de_dato(func->tipo);
-    char *params = join_param_types(func->lista_parametros);
 
-    size_t need = strlen(ret) + strlen(params) + 8 + 6; // holgura
-    char *buf = (char*)malloc(need);
+char *crear_cadena_firma_funcion(const Info_General *func, int como_puntero) {
+    char *retorno = print_tipo_de_dato(func->tipo);                    
+    char *param_str = crear_cadena_tipos_parametros(func->lista_parametros);
+
+    size_t necesario = strlen(retorno) + strlen(param_str) + 8 + 6; 
+    char *buffer = (char *)malloc(necesario);
 
     if (como_puntero) {
-        // ej: "void (*)(void)"  o  "int (*)(float, unsigned long)"
-        snprintf(buf, need, "%s (*)(%s)", ret, params);
+        /* ej: "void (*)(void)" o "int (*)(float, unsigned long)" */
+        snprintf(buffer, necesario, "%s (*)(%s)", retorno, param_str);
     } else {
-        // ej: "void(void)"  o  "float(float, unsigned long)"
-        snprintf(buf, need, "%s(%s)", ret, params);
+        /* ej: "void(void)" o "float(float, unsigned long)" */
+        snprintf(buffer, necesario, "%s(%s)", retorno, param_str);
     }
 
-    free(ret);
-    free(params);
-    return buf;
+    free(retorno);
+    free(param_str);
+    return buffer;
 }
 
 char *print_tipo_info(Info_General *info) {
-    /* Si no es puntero a función, imprimimos el tipo "normal" */
+    /* No es puntero a función: tipo "normal" */
     if (!info || !info->lista_parametros || !info->tipo.esPuntero) {
-        TipoDeDato t = info
-            ? info->tipo
-            : generar_tipo_de_dato(TIPO_NO_CORRESPONDE, 0,0,0,0,0,0,0);
-        return print_tipo_de_dato(t);
+        TipoDeDato tipo_base = info ? info->tipo
+                                    : generar_tipo_de_dato(TIPO_NO_CORRESPONDE, 0,0,0,0,0,0,0);
+        return print_tipo_de_dato(tipo_base);
     }
 
-    /* Es puntero a función: imprimimos "RET (*)(param1, param2)" */
-    /* El tipo de retorno no debe incluir el puntero que indica que es puntero a función */
+    /* Es puntero a función: "RET (*)(param1, param2)" */
     TipoDeDato tipo_retorno = info->tipo;
-    tipo_retorno.esPuntero = 0;  /* Remover el puntero que indica "puntero a función" */
-    char *ret = print_tipo_de_dato(tipo_retorno);
+    tipo_retorno.esPuntero = 0;  /* quitar el puntero del retorno */
+    char *retorno_str = print_tipo_de_dato(tipo_retorno);
 
     /* Construir lista de tipos de parámetros (solo tipos, sin nombres) */
-    char params_buf[512]; params_buf[0] = '\0';
+    char parametros_buf[512]; parametros_buf[0] = '\0';
     if (!info->lista_parametros || info->lista_parametros->cantidad == 0) {
-        /* por seguridad, aunque no debería entrar aquí si es puntero a func */
-        strcpy(params_buf, "void");
+        strcpy(parametros_buf, "void");
     } else {
-        int first = 1;
-        Nodo *n = info->lista_parametros->inicio;
-        while (n) {
-            Info_General *p = (Info_General*)n->dato;
-            char *tp = print_tipo_de_dato(p->tipo);
-            if (!first) strcat(params_buf, ", ");
-            strcat(params_buf, tp ? tp : "");
-            free(tp);
-            first = 0;
-            n = n->siguiente;
+        int primero = 1;
+        for (Nodo *nodo = info->lista_parametros->inicio; nodo; nodo = nodo->siguiente) {
+            Info_General *p = (Info_General*)nodo->dato;
+            char *tipo_str = print_tipo_de_dato(p->tipo);
+            if (!primero) strcat(parametros_buf, ", ");
+            strcat(parametros_buf, tipo_str ? tipo_str : "");
+            free(tipo_str);
+            primero = 0;
         }
+        /* Prototipo (void) con único parámetro */
         if (info->lista_parametros->cantidad == 1) {
-            /* Caso prototipo (void): dejar tal cual si el único tipo es void */
             Info_General *p0 = (Info_General*)info->lista_parametros->inicio->dato;
             if (p0->tipo.tipo == TIPO_VOID && !p0->tipo.esPuntero) {
-                strcpy(params_buf, "void");
+                strcpy(parametros_buf, "void");
             }
         }
     }
 
-    /* Armar "RET (*)(params)" */
-    size_t need = strlen(ret) + 4 + strlen(params_buf) + 4; /* margen */
-    char *buf = (char*)malloc(need);
-    snprintf(buf, need, "%s (*)(%s)", ret, params_buf);
-    free(ret);
-    return buf; /* el llamador hace free */
+    size_t requerido = strlen(retorno_str) + strlen(parametros_buf) + 14;
+    char *buffer = (char*)malloc(requerido);
+    snprintf(buffer, requerido, "%s (*)(%s)", retorno_str, parametros_buf);
+    free(retorno_str);
+    return buffer;
 }
 
 void print_lista_parametros(Lista *parametros) {
@@ -196,10 +198,10 @@ void generar_reporte_variables(void) {
         char *tipo_str = print_tipo_de_dato(var->tipo);
         
         printf("%s: %s, linea %u, columna %u\n", 
-               var->nombre, 
-               tipo_str, 
-               var->linea,
-               var->columna);
+            var->nombre, 
+            tipo_str, 
+            var->linea,
+            var->columna);
         
         free(tipo_str);
         actual = actual->siguiente;
@@ -229,8 +231,8 @@ void generar_reporte_funciones(void) {
         printf("%s: %s, input: ", func->nombre, esDef);
         print_lista_parametros(func->lista_parametros);
         printf(", retorna: %s, linea %u\n", 
-               tipo_retorno_str,
-               func->linea);
+            tipo_retorno_str,
+            func->linea);
         
         free(tipo_retorno_str);
         actual = actual->siguiente;

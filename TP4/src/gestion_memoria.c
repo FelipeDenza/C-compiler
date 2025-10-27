@@ -35,9 +35,7 @@ void destruir_lista(Lista *lista) {
     free(lista);
 }
 void destruir_listas_globales() {
-    
     // Los destructores ya verifican si el dato es NULL
-
     for (int i = 0; i < CANT_TABLA_SIMBOLOS; i++) {
         destruir_lista(g_TablaDeSimbolos[i]);
         g_TablaDeSimbolos[i] = NULL;
@@ -52,7 +50,6 @@ void destruir_listas_globales() {
 // ====== INICIALIZADORES y GENERADORES ======
 void inicializar_listas_globales() {
     // Inicializar listas en la tabla de simbolos
-    
     for (int i = 0; i < CANT_TABLA_SIMBOLOS; i++) {
         g_TablaDeSimbolos[i] = crear_lista(destruir_generico);
     }
@@ -82,18 +79,16 @@ Nodo* crear_nodo(void *dato) {
 Info_General *generar_info_general(const char *nombre, TipoDeDato tipo, BOOLEANO esDefinicion, Lista *lista_parametros, int linea, int columna) {
     Info_General *info = (Info_General *)malloc(sizeof(Info_General));
     if (!info) return NULL;
-    /* Siempre asignar una copia en heap (incluso cadena vacía) para que el destructor
-       pueda liberar de forma segura con free(). */
+    /* Siempre asignar una copia en heap (incluso cadena vacía) para que el destructor pueda liberar de forma segura con free(). */
     info->nombre = strdup(nombre ? nombre : "");
     if (!info->nombre) {
         free(info);
         return NULL;
     }
-    info->tipo = tipo;
 
+    info->tipo = tipo;
     info->esDefinicion = esDefinicion;
     info->lista_parametros = lista_parametros;
-
     info->linea = linea;
     info->columna = columna;
 
@@ -133,7 +128,6 @@ TipoDeDato generar_tipo_de_dato(TipoDeDatoSimple tipo_base, BOOLEANO esUnsigned,
     return tipo;
 }
 
-
 // ====== AGREGADORES ======
 
 void agregar_a_lista(Lista *lista, void *dato) {
@@ -147,4 +141,3 @@ void agregar_a_lista(Lista *lista, void *dato) {
     }
     lista->cantidad++;
 }
-

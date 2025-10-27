@@ -180,7 +180,7 @@ TErrorSemantico tiene_cantidad_correcta_argumentos(Info_General *func) {
         if (func_existente->lista_parametros->cantidad == 1 && 
             primer_param->tipo.tipo == TIPO_VOID && 
             !primer_param->tipo.esPuntero) {
-            num_parametros = 0;  /* void significa "sin parámetros" */
+            num_parametros = 0; 
         } else {
             num_parametros = func_existente->lista_parametros->cantidad;
         }

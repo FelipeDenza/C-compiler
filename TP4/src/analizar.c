@@ -38,7 +38,7 @@ int validar_declaracion_variable(Info_General *var) {
         char error_msg[512];
 
         char *firma_prev = func_existente
-            ? print_firma_funcion(func_existente, 0)
+            ? crear_cadena_firma_funcion(func_existente, 0)
             : strdup("funcion");
 
         snprintf(error_msg, sizeof(error_msg),
@@ -117,8 +117,8 @@ int validar_declaracion_funcion(Info_General *func) {
         Info_General *func_existente = buscar_funcion(func);
         char error_msg[512];
 
-        char *firma_nueva = print_firma_funcion(func, 0);
-        char *firma_prev  = print_firma_funcion(func_existente, 0);
+        char *firma_nueva = crear_cadena_firma_funcion(func, 0);
+        char *firma_prev  = crear_cadena_firma_funcion(func_existente, 0);
 
         snprintf(error_msg, sizeof(error_msg),
                 "conflicto de tipos para '%s'; la ultima es de tipo '%s'\n"
@@ -137,7 +137,7 @@ int validar_declaracion_funcion(Info_General *func) {
         Info_General *func_existente = buscar_funcion(func);
         char error_msg[512];
 
-        char *firma_prev = print_firma_funcion(func_existente, 0);
+        char *firma_prev = crear_cadena_firma_funcion(func_existente, 0);
 
         snprintf(error_msg, sizeof(error_msg),
                 "Redefinicion de '%s'\n"
@@ -217,10 +217,10 @@ int validar_invocacion_funcion(Info_General *func_invocada) {
                     char *t_arg = print_tipo_info(arg_i);
 
                     snprintf(error_msg, sizeof(error_msg),
-                             "Incompatibilidad de tipos para el argumento %d de '%s'\n"
-                             "Nota: se esperaba '%s' pero el argumento es de tipo '%s': %u:%u",
-                             idx, func_invocada->nombre, t_par, t_arg,
-                             par_i->linea, par_i->columna);
+                            "Incompatibilidad de tipos para el argumento %d de '%s'\n"
+                            "Nota: se esperaba '%s' pero el argumento es de tipo '%s': %u:%u",
+                            idx, func_invocada->nombre, t_par, t_arg,
+                            par_i->linea, par_i->columna);
                     registrar_error(ERROR_SEMANTICO, error_msg, arg_i->linea, arg_i->columna);
 
                     free(t_par);
@@ -247,6 +247,7 @@ int validar_uso_identificador(Info_General *exp) {
         registrar_error(ERROR_SEMANTICO, error_msg, exp->linea, exp->columna);
         return IDENTIFICADOR_SIN_DECLARAR;
     }
+
     return OK;
 }
 
@@ -276,11 +277,8 @@ int validar_asignacion(Info_General *var_izq, Info_General *exp_der, int es_inic
 
         free(tipo_izq_str);
         free(tipo_der_str);
-          /* Para inicializaciones, reportar la incompatibilidad sobre la expresión
-              que inicia la variable cuando esté disponible. */
-          registrar_error(ERROR_SEMANTICO, error_msg,
-                                exp_der ? exp_der->linea : var_izq->linea,
-                                exp_der ? exp_der->columna : var_izq->columna);
+        /* Para inicializaciones, reportar la incompatibilidad sobre la expresión que inicia la variable cuando esté disponible. */
+        registrar_error(ERROR_SEMANTICO, error_msg, exp_der ? exp_der->linea : var_izq->linea, exp_der ? exp_der->columna : var_izq->columna);
         return INICIALIZACION_VARIABLE_NO_COMPATIBLE;
     }
     
@@ -292,8 +290,7 @@ int validar_lvalue(Info_General *var) {
     // Caso 4.3: Valor-L no modificable
     if (!es_lvalue_modificable(var)) {
         char error_msg[256];
-        snprintf(error_msg, sizeof(error_msg),
-                "Se requiere un valor-L modificable como operando izquierdo de la asignacion");
+        snprintf(error_msg, sizeof(error_msg), "Se requiere un valor-L modificable como operando izquierdo de la asignacion");
         registrar_error(ERROR_SEMANTICO, error_msg, var->linea , var->columna);
         return ASIGNACION_L_VALUE_NO_MODIFICABLE;
     }
