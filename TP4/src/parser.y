@@ -137,16 +137,10 @@ declaracion
 
 lista_declaradores
     : declarador_variable_init {
-        /* trazado: primera alternativa */
-        fprintf(stderr, "DBG: lista_declaradores -> single at %d:%d name='%s'\n",
-                @1.first_line, @1.first_column, ($1 && $1->nombre) ? $1->nombre : "(null)");
         $$ = crear_lista(destruir_generico);
         agregar_a_lista($$, $1);
       }
     | lista_declaradores ',' declarador_variable_init {
-        /* trazado: alternativa recursiva */
-        fprintf(stderr, "DBG: lista_declaradores -> recur at %d:%d name='%s'\n",
-                @3.first_line, @3.first_column, ($3 && $3->nombre) ? $3->nombre : "(null)");
         $$ = $1;
         agregar_a_lista($$, $3);
       }
@@ -219,65 +213,18 @@ modificadores_tipo
 
 /* ===== DECLARADORES ===== */
 
-/*
-declarador
-    : '*' declarador_directo {
-        $$ = $2;
-        $$->tipo.esPuntero = 1;
-      }
-    | declarador_directo {
-        $$ = $1;
-        $$->tipo.esPuntero = 0;
-      }
-    ;
-
-declarador_directo
-    : IDENTIFICADOR {
-        $$ = generar_info_general($1, tipo_actual, scope_actual, NULL, @1.first_line, @1.first_column); //TODO
-        $$->nombre = strdup($1);
-        $$->tipo = tipo_actual;
-        //$$->es_funcion = 0;  // Marca: aÃºn no sabemos si es funciÃ³n
-        free($1);
-      }
-    | declarador_directo '(' lista_parametros ')' {
-        $$ = $1;
-        //$$->es_funcion = 1;  // AHORA sabemos que ES funciÃ³n
-        Info_General *func = duplicar_info_general($1);
-        func->lista_parametros = $3;
-        registrar_funcion(func);
-      }
-    | declarador_directo '(' ')' {
-        $$ = $1;
-        //$$->es_funcion = 1;  // AHORA sabemos que ES funciÃ³n
-        //Lista *params_vacios = crear_lista(destruir_variable);//TODO
-        Info_General *func = duplicar_info_general($1);
-        registrar_funcion(func);
-      }
-    ;
-*/
-
 declarador_variable
-    : IDENTIFICADOR {
-        /* Debug: mostrar el identificador crudo antes de crear la estructura */
-        #ifdef DEBUG_PRINT
-        fprintf(stderr, "DEBUG parser: declarador_variable token='%s' at %d:%d\n", $1, @1.first_line, @1.first_column);
-        #endif
-
-        $$ = generar_info_general(
-            $1,
-            generar_tipo_de_dato(TIPO_INT, 0, 0, 0, 0, 0, 0, 0), /* placeholder */
-            0,
-            NULL,
-            @1.first_line,
-            @1.first_column
-        );
-
-        #ifdef DEBUG_PRINT
-        if ($$ && $$->nombre) fprintf(stderr, "DEBUG parser: generar_info_general created name='%s' (line=%d)\n", $$->nombre, $$->linea);
-        #endif
-
-        free($1);
-      }
+  : IDENTIFICADOR {
+    $$ = generar_info_general(
+      $1,
+      generar_tipo_de_dato(TIPO_INT, 0, 0, 0, 0, 0, 0, 0), /* placeholder */
+      0,
+      NULL,
+      @1.first_line,
+      @1.first_column
+    );
+    free($1);
+    }
     | '*' declarador_variable {
         /* convertir en puntero: incrementar contador de niveles de puntero */
         if ($2) {

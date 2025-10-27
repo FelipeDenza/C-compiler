@@ -199,7 +199,7 @@ BOOLEANO son_tipos_compatibles_para_asignacion(Info_General* tipo_izq, Info_Gene
 
 // Verificaciones de return
 
-//CHECK ESTA ULTIMA FUNCION, TENEMOS QUE VER LA FORMA DE TENER EL VALOR DEL RETURN
+/* Comprueba que el return tenga el valor correcto según el tipo de la función */
 BOOLEANO return_tiene_valor_correcto(Info_General* tipo_func, Info_General* tipo_expr, int tiene_valor) {
     // Si la funciÃ³n retorna void, el return no debe tener valor
     if (tipo_es_void(tipo_func)) {
