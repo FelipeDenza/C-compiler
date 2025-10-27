@@ -407,7 +407,6 @@ expresion_asignacion
 
             validar_lvalue($1);
             validar_asignacion($1, $3, 0); // 0 = no es inicialización
-            validar_asignacion($1, $3, 0); /* 0 = asignación simple */
 
             $1->linea   = old_line;
             $1->columna = old_col;

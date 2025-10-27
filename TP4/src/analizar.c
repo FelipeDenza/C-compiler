@@ -20,7 +20,11 @@ int validar_operacion_multiplicacion(Info_General *exp_izq, Info_General *exp_de
         
         free(tipo_izq_str);
         free(tipo_der_str);
-        registrar_error(ERROR_SEMANTICO, error_msg, exp_izq->linea, exp_izq->columna);
+          /* Reportar el problema en la posición del operando derecho cuando exista,
+              suele coincidir con la posición del operador o del token problemático. */
+          registrar_error(ERROR_SEMANTICO, error_msg,
+                                exp_der ? exp_der->linea : exp_izq->linea,
+                                exp_der ? exp_der->columna : exp_izq->columna);
         return TIPOS_DE_DATOS_INVALIDOS;
     }
     return OK;
@@ -273,7 +277,11 @@ int validar_asignacion(Info_General *var_izq, Info_General *exp_der, int es_inic
 
         free(tipo_izq_str);
         free(tipo_der_str);
-        registrar_error(ERROR_SEMANTICO, error_msg, var_izq->linea, var_izq->columna);
+          /* Para inicializaciones, reportar la incompatibilidad sobre la expresión
+              que inicia la variable (RHS) cuando esté disponible. */
+          registrar_error(ERROR_SEMANTICO, error_msg,
+                                exp_der ? exp_der->linea : var_izq->linea,
+                                exp_der ? exp_der->columna : var_izq->columna);
         return INICIALIZACION_VARIABLE_NO_COMPATIBLE;
     }
     
