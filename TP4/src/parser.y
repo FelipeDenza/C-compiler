@@ -446,40 +446,78 @@ expresion_asignacion
         $$ = $1;
       }
     | expresion_unaria '=' expresion_asignacion {
-        /* Validar lvalue y tipos compatibles para asignación */
         if ($1 && $3) {
+            int old_line = $1->linea;
+            int old_col  = $1->columna;
+            /* usar la línea del operando izquierdo y la columna del '=' */
+            $1->linea   = @1.first_line;
+            $1->columna = @2.first_column;
+
             validar_lvalue($1);
-            validar_asignacion($1, $3, 0); // 0 = no es inicialización
+            validar_asignacion($1, $3, 0); /* 0 = asignación simple */
+
+            $1->linea   = old_line;
+            $1->columna = old_col;
         }
         $$ = $1;
       }
     | expresion_unaria ADD_ASSIGN expresion_asignacion {
         if ($1 && $3) {
+            int old_line = $1->linea; int old_col = $1->columna;
+            $1->linea   = @1.first_line; $1->columna = @2.first_column;
+
             validar_lvalue($1);
+            validar_asignacion($1, $3, 1); /* 1 = asignación compuesta */
+
+            $1->linea = old_line; $1->columna = old_col;
         }
         $$ = $1;
       }
     | expresion_unaria SUB_ASSIGN expresion_asignacion {
         if ($1 && $3) {
+            int old_line = $1->linea; int old_col = $1->columna;
+            $1->linea   = @1.first_line; $1->columna = @2.first_column;
+
             validar_lvalue($1);
+            validar_asignacion($1, $3, 1);
+
+            $1->linea = old_line; $1->columna = old_col;
         }
         $$ = $1;
       }
     | expresion_unaria MUL_ASSIGN expresion_asignacion {
         if ($1 && $3) {
+            int old_line = $1->linea; int old_col = $1->columna;
+            $1->linea   = @1.first_line; $1->columna = @2.first_column;
+
             validar_lvalue($1);
+            validar_asignacion($1, $3, 1);
+
+            $1->linea = old_line; $1->columna = old_col;
         }
         $$ = $1;
       }
     | expresion_unaria DIV_ASSIGN expresion_asignacion {
         if ($1 && $3) {
+            int old_line = $1->linea; int old_col = $1->columna;
+            $1->linea   = @1.first_line; $1->columna = @2.first_column;
+
             validar_lvalue($1);
+            validar_asignacion($1, $3, 1);
+
+            $1->linea = old_line; $1->columna = old_col;
         }
         $$ = $1;
       }
     | expresion_unaria MOD_ASSIGN expresion_asignacion {
         if ($1 && $3) {
+            int old_line = $1->linea; int old_col = $1->columna;
+            $1->linea   = @1.first_line; $1->columna = @2.first_column;
+
             validar_lvalue($1);
+            validar_asignacion($1, $3, 1);
+
+            $1->linea = old_line; $1->columna = old_col;
         }
         $$ = $1;
       }

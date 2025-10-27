@@ -131,8 +131,11 @@ SALTO       \n
     /* ===== ESPACIOS Y SALTOS DE LINEA ===== */
 {ESPACIOS}  { actualizar_columna(); }
 {SALTO}     { 
-                yylloc.last_line++; 
+                /* avanzar línea y resetear columnas: mantener first_* coherentes */
+                yylloc.last_line++;
                 yylloc.last_column = 1;
+                yylloc.first_line = yylloc.last_line;
+                yylloc.first_column = 1;
             }
 
     /* ===== OPERADORES Y PUNTUACION ===== */
