@@ -6,8 +6,15 @@ void destruir_generico(void *dato) {
     if (!dato) return;
     
     Info_General *info = (Info_General *)dato;
+    /* Liberar nombre solo si fue asignado en heap (strdup en generar_info_general) */
     if (info->nombre) {
         free(info->nombre);
+        info->nombre = NULL;
+    }
+    /* Si tiene lista de parámetros asociada, destruirla (evita fugas) */
+    if (info->lista_parametros) {
+        destruir_lista(info->lista_parametros);
+        info->lista_parametros = NULL;
     }
     free(info);
 }
@@ -58,6 +65,7 @@ void inicializar_listas_globales() {
 
 Lista *crear_lista(void (*destructor)(void *)) {
     Lista *nueva_lista = (Lista *)malloc(sizeof(Lista));
+    if (!nueva_lista) return NULL;
     nueva_lista->inicio = NULL;
     nueva_lista->fin = NULL;
     nueva_lista->cantidad = 0;
@@ -66,13 +74,21 @@ Lista *crear_lista(void (*destructor)(void *)) {
 }
 Nodo* crear_nodo(void *dato) {
     Nodo *nuevo_nodo = (Nodo *)malloc(sizeof(Nodo));
+    if (!nuevo_nodo) return NULL;
     nuevo_nodo->dato = dato;
     nuevo_nodo->siguiente = NULL;
     return nuevo_nodo;
 }
 Info_General *generar_info_general(const char *nombre, TipoDeDato tipo, BOOLEANO esDefinicion, Lista *lista_parametros, int linea, int columna) {
     Info_General *info = (Info_General *)malloc(sizeof(Info_General));
-    info->nombre = nombre == NULL ? "": strdup(nombre);
+    if (!info) return NULL;
+    /* Siempre asignar una copia en heap (incluso cadena vacía) para que el destructor
+       pueda liberar de forma segura con free(). */
+    info->nombre = strdup(nombre ? nombre : "");
+    if (!info->nombre) {
+        free(info);
+        return NULL;
+    }
     info->tipo = tipo;
 
     info->esDefinicion = esDefinicion;
@@ -86,14 +102,25 @@ Info_General *generar_info_general(const char *nombre, TipoDeDato tipo, BOOLEANO
     return info;
 }
 Info_General *duplicar_info_general(Info_General *info){
-    return generar_info_general(
-        info->nombre,
-        info->tipo,
-        info->esDefinicion,
-        info->lista_parametros,
-        info->linea,
-        info->columna
-    );
+    if (!info) return NULL;
+    /* Copia profunda de la lista de parámetros (si existe) para evitar
+       ownership compartido que puede llevar a double-free. */
+    Lista *lista_dup = NULL;
+    if (info->lista_parametros) {
+        lista_dup = crear_lista(destruir_generico);
+        if (!lista_dup) return NULL;
+        for (Nodo *n = info->lista_parametros->inicio; n; n = n->siguiente) {
+            Info_General *p = (Info_General*)n->dato;
+            /* duplicar cada parámetro (normalmente sus lista_parametros == NULL) */
+            Info_General *pdup = generar_info_general(p->nombre, p->tipo, p->esDefinicion, NULL, p->linea, p->columna);
+            if (!pdup) {
+                destruir_lista(lista_dup);
+                return NULL;
+            }
+            agregar_a_lista(lista_dup, pdup);
+        }
+    }
+    return generar_info_general(info->nombre, info->tipo, info->esDefinicion, lista_dup, info->linea, info->columna);
 }
 TipoDeDato generar_tipo_de_dato(TipoDeDatoSimple tipo_base, BOOLEANO esUnsigned, BOOLEANO esConst, BOOLEANO esPuntero, BOOLEANO esShort, unsigned int esLong, BOOLEANO esArray, unsigned int tamanioArray) {
     TipoDeDato tipo;

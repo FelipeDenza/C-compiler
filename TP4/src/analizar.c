@@ -386,7 +386,10 @@ void registrar_funcion(Info_General *func) {
                 Nodo *actual = func->lista_parametros->inicio;
                 while (actual) {
                     Info_General *var = (Info_General*)actual->dato;
-                    agregar_a_lista(g_TablaDeSimbolos[VARIABLES_PARAMETROS], var);
+                    /* Duplicar cada parámetro antes de añadirlo a la tabla de
+                       símbolos para evitar ownership compartido (double-free) */
+                    Info_General *var_dup = duplicar_info_general(var);
+                    agregar_a_lista(g_TablaDeSimbolos[VARIABLES_PARAMETROS], var_dup);
                     actual = actual->siguiente;
                 }
             }
