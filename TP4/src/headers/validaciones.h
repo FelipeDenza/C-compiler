@@ -21,6 +21,7 @@ typedef enum {
     ASIGNACION_L_VALUE_NO_MODIFICABLE,
     RETURN_SIN_VALOR,
     RETURN_TIPO_INCORRECTO,
+    USO_VALOR_VOID,
     OK
 } TErrorSemantico;
 

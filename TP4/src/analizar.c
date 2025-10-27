@@ -342,6 +342,19 @@ int validar_sentencia_return(Info_General *exp_return, int tiene_valor) {
     return OK;
 }
 
+// 9. Validación de uso de valor void
+int validar_uso_valor_void(Info_General *exp, unsigned int linea, unsigned int columna) {
+    // Caso 3.6: Uso de valor de retorno void
+    if (tipo_es_void(exp)) {
+        char error_msg[256];
+        snprintf(error_msg, sizeof(error_msg),
+                "No se ignora el valor de retorno void como deberia ser");
+        registrar_error(ERROR_SEMANTICO, error_msg, linea, columna);
+        return USO_VALOR_VOID;
+    }
+    return OK;
+}
+
 // ====== REGISTRAR SÍMBOLOS Y ERRORES ======
 
 void registrar_variable(Info_General *var) {
@@ -407,16 +420,34 @@ void registrar_error(TipoDeError tipo_error, const char *mensaje_error, int line
 }
 
 void registrar_lista_variables(TipoDeDato tipo_gral, Lista *lista_variables){
+    if (!lista_variables) return;
+    
     Nodo *actual = lista_variables->inicio;
-    while (actual){
+    while (actual) {
         Info_General *var = (Info_General*)actual->dato;
+        
+        /* Aplicar el tipo general a esta variable */
         TipoDeDato tipo_temp = tipo_gral;
         tipo_temp.esPuntero = var->tipo.esPuntero;
-
         var->tipo = tipo_temp;
 
-        registrar_variable(var);
-
+        /* Duplicar la variable para registrar (evita problemas si hay error) */
+        Info_General *var_copia = duplicar_info_general(var);
+        
+        /* Validar y registrar individualmente */
+        int error = validar_declaracion_variable(var_copia);
+        
+        if (error == OK) {
+            /* Sin error: agregar a la tabla */
+            agregar_a_lista(g_TablaDeSimbolos[VARIABLES_DECLARADAS], var_copia);
+        } else {
+            /* Con error: ya se registró el error, solo liberar */
+            destruir_generico(var_copia);
+        }
+        
         actual = actual->siguiente;
     }
+    
+    /* Limpiar la lista original (ya procesamos todo) */
+    destruir_lista(lista_variables);
 }

@@ -35,3 +35,6 @@ int validar_lvalue(Info_General *var);
 
 // 8. Validación de sentencias return
 int validar_sentencia_return(Info_General *exp_return, int tiene_valor);
+
+// 9. Validación de uso de valor void
+int validar_uso_valor_void(Info_General *exp, unsigned int linea, unsigned int columna);

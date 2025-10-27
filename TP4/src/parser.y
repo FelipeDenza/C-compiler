@@ -406,13 +406,7 @@ expresion_asignacion
         $1->columna = @2.first_column;
 
         /* Validar si el lado derecho es void */
-        if (tipo_es_void($3)) {
-            char error_msg[256];
-            snprintf(error_msg, sizeof(error_msg),
-                    "No se ignora el valor de retorno void como deberia ser");
-            /* Usar la posición del operador '=' (que está en @2) */
-            registrar_error(ERROR_SEMANTICO, error_msg, @2.first_line, @2.first_column);
-        }
+        validar_uso_valor_void($3, @2.first_line, @2.first_column);
 
         validar_lvalue($1);
         validar_asignacion($1, $3, 0); // 0 = no es inicialización
