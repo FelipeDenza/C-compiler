@@ -218,7 +218,7 @@ int validar_invocacion_funcion(Info_General *func_invocada) {
                              "Nota: se esperaba '%s' pero el argumento es de tipo '%s': %u:%u",
                              idx, func_invocada->nombre, t_par, t_arg,
                              par_i->linea, par_i->columna);
-                    registrar_error(ERROR_SEMANTICO, error_msg, func_invocada->linea, func_invocada->columna);
+                    registrar_error(ERROR_SEMANTICO, error_msg, arg_i->linea, arg_i->columna);
 
                     free(t_par);
                     free(t_arg);
