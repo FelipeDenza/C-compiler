@@ -64,13 +64,11 @@ typedef struct {
 } TipoDeDato;
 
 // ====== STRUCTS PARTICULARES ======
-
-// lista_params == NULL -> Variables, params.cant==0 para sin parametros
 typedef struct {
     char *nombre;  
     TipoDeDato tipo;
     BOOLEANO esDefinicion;
-    Lista *lista_parametros;        // NULL para variables, Cant-> para sin parametros, pero es funcion
+    Lista *lista_parametros;        // NULL para variables, Cant->0 para sin parametros, pero es funcion
     unsigned int linea;
     unsigned int columna;
 } Info_General;

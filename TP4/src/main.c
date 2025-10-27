@@ -18,15 +18,6 @@ const char* g_ModificadoresDeTipoStrings[CANT_MODIFICADORES_DE_TIPO] = {
 Lista *g_TablaDeSimbolos[CANT_TABLA_SIMBOLOS];
 Lista *g_ListadosDeErrores[CANT_LISTADOS_ERRORES];
 
-// Variables externas
-/*  
-Las declaraciones con extern van en los .h
-Lo dejo xq no se si esto iria en el main o si va en el parser o flex
-    extern int yyparse(void);
-    extern FILE *yyin;
-    extern void inicializarUbicacion(void);
-*/
-
 // ====== Funcion Principal ======
 int main(int argc, char *argv[]) {
     // Inicializar estructuras globales

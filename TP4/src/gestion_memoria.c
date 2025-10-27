@@ -97,8 +97,6 @@ Info_General *generar_info_general(const char *nombre, TipoDeDato tipo, BOOLEANO
     info->linea = linea;
     info->columna = columna;
 
-    /* Información de creación disponible para depuración localizada. */
-
     return info;
 }
 Info_General *duplicar_info_general(Info_General *info){
@@ -148,7 +146,5 @@ void agregar_a_lista(Lista *lista, void *dato) {
         lista->fin = n;
     }
     lista->cantidad++;
-
-    /* Agregado: lista actualizada. (sin trazas de depuración por defecto) */
 }
 

@@ -39,7 +39,7 @@ int validar_declaracion_variable(Info_General *var) {
         char error_msg[512];
 
         char *firma_prev = func_existente
-            ? print_firma_funcion(func_existente, 0)   /* ej: void(void) */
+            ? print_firma_funcion(func_existente, 0)
             : strdup("funcion");
 
         snprintf(error_msg, sizeof(error_msg),
@@ -118,8 +118,8 @@ int validar_declaracion_funcion(Info_General *func) {
         Info_General *func_existente = buscar_funcion(func);
         char error_msg[512];
 
-        char *firma_nueva = print_firma_funcion(func, 0);           /* p.ej. long(long) */
-        char *firma_prev  = print_firma_funcion(func_existente, 0); /* p.ej. int(int)   */
+        char *firma_nueva = print_firma_funcion(func, 0);
+        char *firma_prev  = print_firma_funcion(func_existente, 0);
 
         snprintf(error_msg, sizeof(error_msg),
                 "conflicto de tipos para '%s'; la ultima es de tipo '%s'\n"
@@ -138,7 +138,7 @@ int validar_declaracion_funcion(Info_General *func) {
         Info_General *func_existente = buscar_funcion(func);
         char error_msg[512];
 
-        char *firma_prev = print_firma_funcion(func_existente, 0); /* p.ej. int(int) */
+        char *firma_prev = print_firma_funcion(func_existente, 0);
 
         snprintf(error_msg, sizeof(error_msg),
                 "Redefinicion de '%s'\n"
@@ -214,7 +214,7 @@ int validar_invocacion_funcion(Info_General *func_invocada) {
 
                 if (!tipos_son_compatibles(par_i, arg_i)) {
                     char error_msg[512];
-                    char *t_par = print_tipo_info(par_i);  /* p.ej. "float" o "void (*)(void)" */
+                    char *t_par = print_tipo_info(par_i);
                     char *t_arg = print_tipo_info(arg_i);
 
                     snprintf(error_msg, sizeof(error_msg),
@@ -269,7 +269,7 @@ int validar_asignacion(Info_General *var_izq, Info_General *exp_der, int es_inic
     if (es_inicializacion && !son_tipos_compatibles_para_asignacion(var_izq, exp_der)) {
         char error_msg[512];
         char *tipo_izq_str = print_tipo_de_dato(var_izq->tipo);
-        char *tipo_der_str = print_tipo_info(exp_der);  /* <-- antes usabas print_tipo_de_dato */
+        char *tipo_der_str = print_tipo_info(exp_der);
 
         snprintf(error_msg, sizeof(error_msg),
                 "Incompatibilidad de tipos al inicializar el tipo '%s' usando el tipo '%s'",
@@ -278,7 +278,7 @@ int validar_asignacion(Info_General *var_izq, Info_General *exp_der, int es_inic
         free(tipo_izq_str);
         free(tipo_der_str);
           /* Para inicializaciones, reportar la incompatibilidad sobre la expresión
-              que inicia la variable (RHS) cuando esté disponible. */
+              que inicia la variable cuando esté disponible. */
           registrar_error(ERROR_SEMANTICO, error_msg,
                                 exp_der ? exp_der->linea : var_izq->linea,
                                 exp_der ? exp_der->columna : var_izq->columna);
@@ -319,7 +319,7 @@ int validar_sentencia_return(Info_General *exp_return, int tiene_valor) {
     // Caso 5.2: Tipos incompatibles en return
     if (tiene_valor && !tipos_son_compatibles(funcion_actual, exp_return)) {
         char error_msg[512];
-        char *tipo_expr_str = print_tipo_info(exp_return);            /* <-- clave */
+        char *tipo_expr_str = print_tipo_info(exp_return);
         char *tipo_func_str = print_tipo_de_dato(funcion_actual->tipo);
 
         snprintf(error_msg, sizeof(error_msg),
