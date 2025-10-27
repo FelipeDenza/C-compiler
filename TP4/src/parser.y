@@ -452,11 +452,9 @@ expresion_asignacion
         $$ = $1;
       }
     | expresion_unaria '=' expresion_asignacion {
-        /* Validar lvalue y tipos compatibles para asignación */
         if ($1 && $3) {
             int old_line = $1->linea;
             int old_col  = $1->columna;
-
             $1->linea   = @1.first_line;
             $1->columna = @2.first_column;
 
