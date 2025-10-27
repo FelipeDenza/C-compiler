@@ -477,7 +477,15 @@ lista_argumentos
     ;
 
 expresion_primaria
-    : IDENTIFICADOR { free($1); }
+    : IDENTIFICADOR {
+        /* Validar uso del identificador: si no existe registrar error semántico.
+           Se crea un Info_General temporal con el nombre y la ubicación. */
+        TipoDeDato tmp_tipo = generar_tipo_de_dato(TIPO_INT, 0, 0, 0, 0, 0, 0, 0);
+        Info_General *tmp = generar_info_general($1, tmp_tipo, 0, NULL, @1.first_line, @1.first_column);
+        validar_uso_identificador(tmp);
+        destruir_generico(tmp);
+        free($1);
+      }
     | CTE_ENTERA
     | CTE_REAL
     | CTE_CARACTER { free($1); }
