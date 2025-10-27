@@ -169,8 +169,22 @@ TErrorSemantico tiene_cantidad_correcta_argumentos(Info_General *func) {
     if (!func_existente)
         return IDENTIFICADOR_SIN_DECLARAR;
     
+    /* Contar argumentos pasados */
     unsigned int num_args = func->lista_parametros ? func->lista_parametros->cantidad : 0;
-    unsigned int num_parametros = func_existente->lista_parametros ? func_existente->lista_parametros->cantidad : 0;
+    
+    /* Contar parámetros esperados, considerando el caso especial de void */
+    unsigned int num_parametros = 0;
+    if (func_existente->lista_parametros && func_existente->lista_parametros->cantidad > 0) {
+        /* Verificar si es un único parámetro void (significa 0 parámetros) */
+        Info_General *primer_param = (Info_General*)func_existente->lista_parametros->inicio->dato;
+        if (func_existente->lista_parametros->cantidad == 1 && 
+            primer_param->tipo.tipo == TIPO_VOID && 
+            !primer_param->tipo.esPuntero) {
+            num_parametros = 0;  /* void significa "sin parámetros" */
+        } else {
+            num_parametros = func_existente->lista_parametros->cantidad;
+        }
+    }
     
     if (num_args < num_parametros) 
         return INVOCACION_FUNCION_MENOS_ARGUMENTOS;

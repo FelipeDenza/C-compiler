@@ -399,20 +399,29 @@ expresion_asignacion
         $$ = $1;
       }
     | expresion_unaria '=' expresion_asignacion {
-        if ($1 && $3) {
-            int old_line = $1->linea;
-            int old_col  = $1->columna;
-            $1->linea   = @1.first_line;
-            $1->columna = @2.first_column;
+    if ($1 && $3) {
+        int old_line = $1->linea;
+        int old_col  = $1->columna;
+        $1->linea   = @1.first_line;
+        $1->columna = @2.first_column;
 
-            validar_lvalue($1);
-            validar_asignacion($1, $3, 0); // 0 = no es inicialización
-
-            $1->linea   = old_line;
-            $1->columna = old_col;
+        /* Validar si el lado derecho es void */
+        if (tipo_es_void($3)) {
+            char error_msg[256];
+            snprintf(error_msg, sizeof(error_msg),
+                    "No se ignora el valor de retorno void como deberia ser");
+            /* Usar la posición del operador '=' (que está en @2) */
+            registrar_error(ERROR_SEMANTICO, error_msg, @2.first_line, @2.first_column);
         }
-        $$ = $1;
-      }
+
+        validar_lvalue($1);
+        validar_asignacion($1, $3, 0); // 0 = no es inicialización
+
+        $1->linea   = old_line;
+        $1->columna = old_col;
+    }
+    $$ = $1;
+  }
     | expresion_unaria ADD_ASSIGN expresion_asignacion {
         if ($1 && $3) {
             int old_line = $1->linea; int old_col = $1->columna;
@@ -619,6 +628,8 @@ expresion_postfijo
         $$ = $1;
       }
     | expresion_postfijo '(' lista_argumentos_opt ')' {
+        Info_General *call_result = NULL;
+        
         /* Validar invocación de función */
         if ($1 && $1->nombre) {
             // Crear un Info_General temporal con los argumentos para validación
@@ -629,15 +640,33 @@ expresion_postfijo
             
             validar_invocacion_funcion(func_invocada);
             
-            // Liberar solo la estructura temporal (los argumentos ya se validan)
-            func_invocada->lista_parametros = NULL; // Evitar doble liberación
+            // Liberar solo la estructura temporal
+            func_invocada->lista_parametros = NULL;
             destruir_generico(func_invocada);
+            
+            /* NUEVO: Crear resultado con tipo de retorno correcto */
+            // Buscar la función para obtener su tipo de retorno
+            Info_General *func_decl = buscar_funcion($1);
+            if (!func_decl) func_decl = buscar_variable($1);
+            
+            if (func_decl) {
+                // Crear resultado con el TIPO DE RETORNO, sin lista_parametros
+                call_result = generar_info_general(
+                    "",                    // nombre vacío
+                    func_decl->tipo,       // tipo de retorno
+                    0,
+                    NULL,                  // NO es función (no tiene lista_parametros)
+                    @1.first_line,
+                    @1.first_column
+                );
+            }
         }
         
         // Limpiar lista de argumentos
         if ($3) destruir_lista($3);
         
-        $$ = $1;
+        // Retornar el RESULTADO de la llamada (no la función original)
+        $$ = call_result ? call_result : $1;
       }
     | expresion_postfijo INC {
         $$ = $1;
