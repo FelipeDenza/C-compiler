@@ -9,9 +9,6 @@ char *print_tipo_de_dato(TipoDeDato tipo) {
     
     int len = 256;
     char *buffer = (char *)calloc(len, sizeof(char));
-    if (tipo.tipo == TIPO_NO_CORRESPONDE) {
-        return;
-    }
 
     if (tipo.esConst) {
         strcat(buffer, "const ");
@@ -30,7 +27,7 @@ char *print_tipo_de_dato(TipoDeDato tipo) {
 
     /* Si el tipo base es int y ya tenemos short/long, no añadir "int".
        Para otros tipos siempre concatenar el tipo base. */
-    if (!(tipo.tipo == TIPO_INT && (tipo.esShort || tipo.esLong > 0))) {
+    if (!(tipo.tipo == TIPO_INT && (tipo.esShort || tipo.esLong > 0)) && tipo.tipo != TIPO_NO_CORRESPONDE) {
         strcat(buffer, g_TipoDeDatoSimpleStrings[tipo.tipo]);
     }
 
