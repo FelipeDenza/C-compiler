@@ -32,12 +32,20 @@ int validar_declaracion_variable(Info_General *var) {
     // Caso 2.2: Redeclaración con tipo diferente de símbolo (ya existe función)
     if (es_conflicto_variable_con_funcion(var)) {
         Info_General *func_existente = buscar_funcion(var);
-        if (!func_existente) func_existente = var;
         char error_msg[512];
+
+        char *firma_prev = func_existente
+            ? print_firma_funcion(func_existente, 0)   /* ej: void(void) */
+            : strdup("funcion");
+
         snprintf(error_msg, sizeof(error_msg),
                 "'%s' redeclarado como un tipo diferente de simbolo\n"
-                "Nota: la declaracion previa de '%s' es de tipo 'funcion': %u:%u",
-                var->nombre, var->nombre, func_existente->linea, func_existente->columna);
+                "Nota: la declaracion previa de '%s' es de tipo '%s': %u:%u",
+                var->nombre, var->nombre, firma_prev,
+                func_existente ? func_existente->linea : var->linea,
+                func_existente ? func_existente->columna : var->columna);
+
+        free(firma_prev);
         registrar_error(ERROR_SEMANTICO, error_msg, var->linea, var->columna);
         return REDECLARACION_IDENTIFICADOR_TIPO_DIFERENTE;
     }
@@ -105,17 +113,18 @@ int validar_declaracion_funcion(Info_General *func) {
     if (es_redeclaracion_funcion_distinto_tipo(func)) {
         Info_General *func_existente = buscar_funcion(func);
         char error_msg[512];
-        char *tipo_nuevo_str = print_tipo_de_dato(func->tipo);
-        char *tipo_viejo_str = print_tipo_de_dato(func_existente->tipo);
-        
+
+        char *firma_nueva = print_firma_funcion(func, 0);           /* p.ej. long(long) */
+        char *firma_prev  = print_firma_funcion(func_existente, 0); /* p.ej. int(int)   */
+
         snprintf(error_msg, sizeof(error_msg),
                 "conflicto de tipos para '%s'; la ultima es de tipo '%s'\n"
                 "Nota: la declaracion previa de '%s' es de tipo '%s': %u:%u",
-                func->nombre, tipo_nuevo_str, func->nombre, tipo_viejo_str,
+                func->nombre, firma_nueva, func->nombre, firma_prev,
                 func_existente->linea, func_existente->columna);
-        
-        free(tipo_nuevo_str);
-        free(tipo_viejo_str);
+
+        free(firma_nueva);
+        free(firma_prev);
         registrar_error(ERROR_SEMANTICO, error_msg, func->linea, func->columna);
         return REDECLARACION_IDENTIFICADOR_TIPO_DIFERENTE;
     }
@@ -124,15 +133,16 @@ int validar_declaracion_funcion(Info_General *func) {
     if (es_redefinicion_funcion(func)) {
         Info_General *func_existente = buscar_funcion(func);
         char error_msg[512];
-        char *tipo_str = print_tipo_de_dato(func_existente->tipo);
-        
+
+        char *firma_prev = print_firma_funcion(func_existente, 0); /* p.ej. int(int) */
+
         snprintf(error_msg, sizeof(error_msg),
                 "Redefinicion de '%s'\n"
                 "Nota: la definicion previa de '%s' es de tipo '%s': %u:%u",
-                func->nombre, func->nombre, tipo_str,
+                func->nombre, func->nombre, firma_prev,
                 func_existente->linea, func_existente->columna);
-        
-        free(tipo_str);
+
+        free(firma_prev);
         registrar_error(ERROR_SEMANTICO, error_msg, func->linea, func->columna);
         return REDEFINICION_FUNCION;
     }
@@ -189,9 +199,36 @@ int validar_invocacion_funcion(Info_General *func_invocada) {
             registrar_error(ERROR_SEMANTICO, error_msg, func_invocada->linea, func_invocada->columna);
             return INVOCACION_FUNCION_MAS_ARGUMENTOS;
         }
-        
-        // Caso 3.5: Validar tipos de argumentos
-        // TODO: Implementar validación de tipos por argumento
+
+        if (resultado == OK) {
+            Nodo *arg = func_invocada->lista_parametros ? func_invocada->lista_parametros->inicio : NULL;
+            Nodo *par = func->lista_parametros ? func->lista_parametros->inicio : NULL;
+            int idx = 1;
+            while (arg && par) {
+                Info_General *arg_i = (Info_General*)arg->dato;   /* argumento real */
+                Info_General *par_i = (Info_General*)par->dato;   /* parámetro formal */
+
+                if (!tipos_son_compatibles(par_i, arg_i)) {
+                    char error_msg[512];
+                    char *t_par = print_tipo_info(par_i);  /* p.ej. "float" o "void (*)(void)" */
+                    char *t_arg = print_tipo_info(arg_i);
+
+                    snprintf(error_msg, sizeof(error_msg),
+                             "Incompatibilidad de tipos para el argumento %d de '%s'\n"
+                             "Nota: se esperaba '%s' pero el argumento es de tipo '%s': %u:%u",
+                             idx, func_invocada->nombre, t_par, t_arg,
+                             par_i->linea, par_i->columna);
+                    registrar_error(ERROR_SEMANTICO, error_msg, func_invocada->linea, func_invocada->columna);
+
+                    free(t_par);
+                    free(t_arg);
+                }
+
+                arg = arg->siguiente;
+                par = par->siguiente;
+                idx++;
+            }
+        }
     }
     
     return OK;
@@ -228,12 +265,12 @@ int validar_asignacion(Info_General *var_izq, Info_General *exp_der, int es_inic
     if (es_inicializacion && !son_tipos_compatibles_para_asignacion(var_izq, exp_der)) {
         char error_msg[512];
         char *tipo_izq_str = print_tipo_de_dato(var_izq->tipo);
-        char *tipo_der_str = print_tipo_de_dato(exp_der->tipo);
-        
+        char *tipo_der_str = print_tipo_info(exp_der);  /* <-- antes usabas print_tipo_de_dato */
+
         snprintf(error_msg, sizeof(error_msg),
                 "Incompatibilidad de tipos al inicializar el tipo '%s' usando el tipo '%s'",
                 tipo_izq_str, tipo_der_str);
-        
+
         free(tipo_izq_str);
         free(tipo_der_str);
         registrar_error(ERROR_SEMANTICO, error_msg, var_izq->linea, var_izq->columna);
@@ -274,13 +311,13 @@ int validar_sentencia_return(Info_General *exp_return, int tiene_valor) {
     // Caso 5.2: Tipos incompatibles en return
     if (tiene_valor && !tipos_son_compatibles(funcion_actual, exp_return)) {
         char error_msg[512];
-        char *tipo_expr_str = print_tipo_de_dato(exp_return->tipo);
+        char *tipo_expr_str = print_tipo_info(exp_return);            /* <-- clave */
         char *tipo_func_str = print_tipo_de_dato(funcion_actual->tipo);
-        
+
         snprintf(error_msg, sizeof(error_msg),
                 "Incompatibilidad de tipos al retornar el tipo '%s' pero se esperaba '%s'",
                 tipo_expr_str, tipo_func_str);
-        
+
         free(tipo_expr_str);
         free(tipo_func_str);
         registrar_error(ERROR_SEMANTICO, error_msg, exp_return->linea, exp_return->columna);

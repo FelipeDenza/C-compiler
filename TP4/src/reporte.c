@@ -2,6 +2,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include "headers/struct.h"
+#include <gestion_memoria.h> 
+
 
 // ====== FUNCIONES AUXILIARES ======
 
@@ -45,6 +47,99 @@ char *print_tipo_de_dato(TipoDeDato tipo) {
     free(buffer);
 
     return result;
+}
+
+static char *join_param_types(const Lista *parametros) {
+    // Devuelve "void" o "T1, T2, ..." en un malloc'd buffer
+    if (!parametros || parametros->cantidad == 0) {
+        return strdup("void");
+    }
+    // caso especial: único parámetro void
+    const Info_General *p0 = (const Info_General *)parametros->inicio->dato;
+    if (parametros->cantidad == 1 && p0->tipo.tipo == TIPO_VOID && !p0->tipo.esPuntero) {
+        return strdup("void");
+    }
+
+    size_t cap = 256, len = 0;
+    char *buf = (char*)malloc(cap); buf[0] = '\0';
+
+    for (Nodo *n = parametros->inicio; n; n = n->siguiente) {
+        const Info_General *par = (const Info_General*)n->dato;
+        char *ts = print_tipo_de_dato(par->tipo);
+        size_t need = strlen(ts) + 2; // ", " o fin de cadena
+        if (len + need + 1 > cap) { cap = (cap + need + 256); buf = (char*)realloc(buf, cap); }
+        if (len) { strcat(buf, ", "); len += 2; }
+        strcat(buf, ts); len += strlen(ts);
+        free(ts);
+    }
+    return buf;
+}
+
+char *print_firma_funcion(const Info_General *func, int como_puntero) {
+    // "retorno(params)"  o  "retorno (*)(params)"
+    char *ret = print_tipo_de_dato(func->tipo);
+    char *params = join_param_types(func->lista_parametros);
+
+    size_t need = strlen(ret) + strlen(params) + 8 + 6; // holgura
+    char *buf = (char*)malloc(need);
+
+    if (como_puntero) {
+        // ej: "void (*)(void)"  o  "int (*)(float, unsigned long)"
+        snprintf(buf, need, "%s (*)(%s)", ret, params);
+    } else {
+        // ej: "void(void)"  o  "float(float, unsigned long)"
+        snprintf(buf, need, "%s(%s)", ret, params);
+    }
+
+    free(ret);
+    free(params);
+    return buf;
+}
+
+char *print_tipo_info(Info_General *info) {
+    /* Si no es puntero a función, imprimimos el tipo "normal" */
+    if (!info || !info->lista_parametros || !info->tipo.esPuntero) {
+        TipoDeDato t = info
+            ? info->tipo
+            : generar_tipo_de_dato(TIPO_NO_CORRESPONDE, 0,0,0,0,0,0,0);
+        return print_tipo_de_dato(t);
+    }
+
+    /* Es puntero a función: imprimimos "RET (*)(param1, param2)" */
+    char *ret = print_tipo_de_dato(info->tipo);  /* retorno (p.ej., "void", "int", etc.) */
+
+    /* Construir lista de tipos de parámetros (solo tipos, sin nombres) */
+    char params_buf[512]; params_buf[0] = '\0';
+    if (!info->lista_parametros || info->lista_parametros->cantidad == 0) {
+        /* por seguridad, aunque no debería entrar aquí si es puntero a func */
+        strcpy(params_buf, "void");
+    } else {
+        int first = 1;
+        Nodo *n = info->lista_parametros->inicio;
+        while (n) {
+            Info_General *p = (Info_General*)n->dato;
+            char *tp = print_tipo_de_dato(p->tipo);
+            if (!first) strcat(params_buf, ", ");
+            strcat(params_buf, tp ? tp : "");
+            free(tp);
+            first = 0;
+            n = n->siguiente;
+        }
+        if (info->lista_parametros->cantidad == 1) {
+            /* Caso prototipo (void): dejar tal cual si el único tipo es void */
+            Info_General *p0 = (Info_General*)info->lista_parametros->inicio->dato;
+            if (p0->tipo.tipo == TIPO_VOID && !p0->tipo.esPuntero) {
+                strcpy(params_buf, "void");
+            }
+        }
+    }
+
+    /* Armar "RET (*)(params)" */
+    size_t need = strlen(ret) + 4 + strlen(params_buf) + 4; /* margen */
+    char *buf = (char*)malloc(need);
+    snprintf(buf, need, "%s (*)(%s)", ret, params_buf);
+    free(ret);
+    return buf; /* el llamador hace free */
 }
 
 void print_lista_parametros(Lista *parametros) {

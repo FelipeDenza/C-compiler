@@ -10,7 +10,7 @@ void yyerror(const char*);
 
 // Variables para tracking de contexto
 static unsigned int scope_actual = SCOPE_GLOBAL;
-static TipoDeDato tipo_actual;
+static TipoDeDato tipo_actual, tipo_decl_actual;
 %}
 
 %error-verbose
@@ -129,8 +129,8 @@ lista_sentencias
 /* ===== DECLARACIONES ===== */
 
 declaracion
-    : especificador_tipo lista_declaradores ';' {
-        registrar_lista_variables($1, $2);
+    : especificador_tipo { tipo_decl_actual = $1; } lista_declaradores ';' {
+        registrar_lista_variables($1, $3);
       }
     | especificador_tipo ';'
     ;
@@ -156,13 +156,19 @@ declarador_variable_init
     : declarador_variable {
         $$ = $1;
       }
-    /* usar expresion_asignacion (assignment-expression) para que la coma
-       fuera del parÃ©ntesis actÃºe como separador de declaradores */
     | declarador_variable '=' expresion_asignacion {
         $$ = $1;
-        /* la expresion_asignacion se procesa semÃ¡nticamente en acciones posteriores */
+        if ($1 && $3) {
+            Info_General *tmp_lhs = duplicar_info_general($1);
+            /* aplicar el tipo capturado en la declaración y conservar '*' del declarador */
+            tmp_lhs->tipo = tipo_decl_actual;
+            tmp_lhs->tipo.esPuntero = $1->tipo.esPuntero;
+
+            validar_asignacion(tmp_lhs, $3, 1); /* 1 = es inicialización */
+            destruir_generico(tmp_lhs);
+        }
       }
-    ;
+    ;     
 
 /* ===== ESPECIFICADORES DE TIPO ===== */
 
@@ -448,38 +454,78 @@ expresion_asignacion
     | expresion_unaria '=' expresion_asignacion {
         /* Validar lvalue y tipos compatibles para asignación */
         if ($1 && $3) {
+            int old_line = $1->linea;
+            int old_col  = $1->columna;
+
+            $1->linea   = @1.first_line;
+            $1->columna = @2.first_column;
+
             validar_lvalue($1);
             validar_asignacion($1, $3, 0); // 0 = no es inicialización
+            validar_asignacion($1, $3, 0); /* 0 = asignación simple */
+
+            $1->linea   = old_line;
+            $1->columna = old_col;
         }
         $$ = $1;
       }
     | expresion_unaria ADD_ASSIGN expresion_asignacion {
         if ($1 && $3) {
+            int old_line = $1->linea; int old_col = $1->columna;
+            $1->linea   = @1.first_line; $1->columna = @2.first_column;
+
             validar_lvalue($1);
+            validar_asignacion($1, $3, 1); /* 1 = asignación compuesta */
+
+            $1->linea = old_line; $1->columna = old_col;
         }
         $$ = $1;
       }
     | expresion_unaria SUB_ASSIGN expresion_asignacion {
         if ($1 && $3) {
+            int old_line = $1->linea; int old_col = $1->columna;
+            $1->linea   = @1.first_line; $1->columna = @2.first_column;
+
             validar_lvalue($1);
+            validar_asignacion($1, $3, 1);
+
+            $1->linea = old_line; $1->columna = old_col;
         }
         $$ = $1;
       }
     | expresion_unaria MUL_ASSIGN expresion_asignacion {
         if ($1 && $3) {
+            int old_line = $1->linea; int old_col = $1->columna;
+            $1->linea   = @1.first_line; $1->columna = @2.first_column;
+
             validar_lvalue($1);
+            validar_asignacion($1, $3, 1);
+
+            $1->linea = old_line; $1->columna = old_col;
         }
         $$ = $1;
       }
     | expresion_unaria DIV_ASSIGN expresion_asignacion {
         if ($1 && $3) {
+            int old_line = $1->linea; int old_col = $1->columna;
+            $1->linea   = @1.first_line; $1->columna = @2.first_column;
+
             validar_lvalue($1);
+            validar_asignacion($1, $3, 1);
+
+            $1->linea = old_line; $1->columna = old_col;
         }
         $$ = $1;
       }
     | expresion_unaria MOD_ASSIGN expresion_asignacion {
         if ($1 && $3) {
+            int old_line = $1->linea; int old_col = $1->columna;
+            $1->linea   = @1.first_line; $1->columna = @2.first_column;
+
             validar_lvalue($1);
+            validar_asignacion($1, $3, 1);
+
+            $1->linea = old_line; $1->columna = old_col;
         }
         $$ = $1;
       }
@@ -679,26 +725,26 @@ lista_argumentos
 
 expresion_primaria
     : IDENTIFICADOR {
-        /* Buscar el identificador en la tabla de símbolos para obtener su tipo */
+        /* Buscar el identificador en la TS y si es función, hacer decay a puntero a función */
         TipoDeDato tmp_tipo = generar_tipo_de_dato(TIPO_INT, 0, 0, 0, 0, 0, 0, 0);
         Info_General *tmp = generar_info_general($1, tmp_tipo, 0, NULL, @1.first_line, @1.first_column);
-        
-        /* Validar uso del identificador */
-        validar_uso_identificador(tmp);
-        
-        /* Buscar el símbolo para obtener su tipo real */
+
         Info_General *simbolo = buscar_variable(tmp);
         if (!simbolo) simbolo = buscar_funcion(tmp);
-        
+
         if (simbolo) {
             $$ = duplicar_info_general(simbolo);
             $$->linea = @1.first_line;
             $$->columna = @1.first_column;
+
+            /* decay: nombre de función usado como valor -> puntero a función */
+            if ($$->lista_parametros) {
+                $$->tipo.esPuntero = 1;
+            }
+            destruir_generico(tmp);
         } else {
             $$ = tmp;
         }
-        
-        if (simbolo) destruir_generico(tmp);
         free($1);
       }
     | CTE_ENTERA {
@@ -715,7 +761,6 @@ expresion_primaria
         free($1);
       }
     | LITERAL_CADENA {
-        // String literal es char*
         TipoDeDato tipo_char_ptr = generar_tipo_de_dato(TIPO_CHAR, 0, 0, 1, 0, 0, 0, 0);
         $$ = generar_info_general("", tipo_char_ptr, 0, NULL, @1.first_line, @1.first_column);
         free($1);

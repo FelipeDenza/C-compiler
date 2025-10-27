@@ -13,3 +13,5 @@ void generar_reporte_errores_lexicos(void);
 // Funciones auxiliares
 char *print_tipo_de_dato(TipoDeDato tipo);
 void print_lista_parametros(Lista *parametros);
+char *print_firma_funcion(const Info_General *func, int como_puntero);
+char *print_tipo_info(const Info_General *info);
