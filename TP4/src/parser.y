@@ -739,6 +739,6 @@ void yyerror(const char *s) {
     }
 
     registrar_error(ERROR_SINTACTICO, mensaje, yylloc.first_line, yylloc.first_column);
-    fprintf(stderr, "Error sintactico en li­nea %d, columna %d: %s\n",
+    fprintf(stderr, "Error sintactico en linea %d, columna %d: %s\n",
             yylloc.first_line, yylloc.first_column, mensaje);
 }
