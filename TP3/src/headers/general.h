@@ -21,4 +21,6 @@ void pausa(void);
 void inicializarUbicacion(void);
 void reinicializarUbicacion(void);
 
+extern YYLTYPE yylloc;
+
 #endif
